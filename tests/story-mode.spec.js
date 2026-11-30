@@ -4,11 +4,11 @@ import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { openGame } from './helpers.js';
 
-async function openStory(browser, title = /Bonnie/, size = [390, 844]) {
+async function openStory(browser, title = /^Bonnie's Long Journey$/, size = [390, 844]) {
   const game = await openGame(browser, ...size);
   const { pg } = game;
   await pg.locator('#btn-story-mode').dispatchEvent('pointerdown');
-  await pg.locator('.story-card', { hasText: title }).locator('.story-play').click();
+  await pg.locator('.story-card').filter({ has: pg.locator('.story-card-title', { hasText: title }) }).locator('.story-play').click();
   await expect(pg.locator('#toy-container')).toHaveClass(/story-mode/);
   return { ...game, ev: (js) => pg.evaluate(js), wait: (ms) => pg.waitForTimeout(ms) };
 }
@@ -31,7 +31,7 @@ async function advance(pg) {
 test('the start screen lists the bundled stories; free play still starts with a tap elsewhere', async ({ browser }) => {
   const { context, pg } = await openGame(browser, 390, 844);
   await pg.locator('#btn-story-mode').dispatchEvent('pointerdown');
-  await expect(pg.locator('.story-card-title')).toHaveText([/Bonnie's Long Journey/, 'The Meeting That Would Not End']);
+  await expect(pg.locator('.story-card-title')).toHaveText([/^Bonnie's Long Journey$/, "Bonnie's Long Journey: Day Two Extended", 'The Meeting That Would Not End']);
   expect(await pg.evaluate('isStoryActive()'), 'opening the list starts nothing').toBe(false);
   await expect(pg.locator('#start-overlay')).toBeVisible();
   await pg.locator('.close-modal[data-target=story-overlay]').dispatchEvent('pointerdown');
@@ -449,7 +449,7 @@ test('an ending shows its title, text and scorecard, and offers to play again', 
 
 for (const [W, H] of [[360, 640], [390, 844], [768, 1024]]) {
   test(`story screen fits at ${W}x${H}`, async ({ browser }) => {
-    const { context, pg, ev, errors } = await openStory(browser, /Bonnie/, [W, H]);
+    const { context, pg, ev, errors } = await openStory(browser, /^Bonnie's Long Journey$/, [W, H]);
     const inside = async (selector, what) => {
       const boxes = await pg.locator(selector).evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, h: r.height }; }));
       expect(boxes.length, what).toBeGreaterThan(0);

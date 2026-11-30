@@ -75,3 +75,51 @@ test('every mood can be shown from the developer panel, and every face draws wit
   expect(errors).toEqual([]);
   await context.close();
 });
+
+test('soothing face respects the 90% fullness limit, cools down grumpy gradually, and stays steady while rubbing', async ({ browser }) => {
+  const { context, pg, errors, ev, wait } = await started(browser);
+  const { cx, cy } = await ev(GEOM_JS);
+  const rub = async (strokes = 12, pauseMs = 0) => {
+    await pg.mouse.move(cx - 15, cy); await pg.mouse.down();
+    for (let i = 0; i < strokes; i++) {
+      await pg.mouse.move(cx + (i % 2 ? 15 : -15), cy + (i % 4), { steps: 3 });
+      if (pauseMs) await wait(pauseMs);
+    }
+    await pg.mouse.up();
+  };
+
+  // Above 90% full: rubbing still activates soothe.timer for relief, but straining shows instead of smiling
+  await ev('st.volume=95; st.isClosed=true; st.mood.id=null; st.mood.timer=0; st.faceTimer=0');
+  await rub();
+  expect(await ev('st.soothe.timer')).toBeGreaterThan(0);
+  expect(await ev('st.mood.id'), 'too full to turn grateful').toBe(null);
+  expect(await ev("['shut_tight','squint','wide_shake','chevron'].includes(st.faceState.e)"), 'straining shows through').toBe(true);
+
+  // Grumpy: one brief rub does not flip straight to grateful; sustained rubbing cools it down first
+  await ev("st.volume=60; st.soothe.timer=0; window.__setMood('grumpy')");
+  await wait(100);
+  await rub(8);
+  expect(await ev('st.mood.id'), 'still grumpy after a quick rub').toBe('grumpy');
+  expect(await ev('st.faceState.x ?? []'), 'still showing anger vein').toContain('vein');
+
+  // Sustained rubbing drains grumpy ~10x faster, then switches to grateful once calmed
+  await ev('st.mood.timer=6');
+  await rub(55, 25);
+  expect(await ev('st.mood.id'), 'calmed down and now grateful').toBe('grateful');
+
+  // Steady face while rubbing: faceTimer stays positive rather than resetting on every move
+  await ev('st.soothe.timer=0; st.faceTimer=2.0');
+  const faceBefore = await ev('st.faceState');
+  await pg.mouse.move(cx - 15, cy); await pg.mouse.down();
+  let minTimer = Infinity;
+  for (let i = 0; i < 12; i++) {
+    await pg.mouse.move(cx + (i % 2 ? 15 : -15), cy, { steps: 3 });
+    minTimer = Math.min(minTimer, await ev('st.faceTimer'));
+  }
+  await pg.mouse.up();
+  expect(minTimer, 'faceTimer does not reset to 0 on every stroke').toBeGreaterThan(1.0);
+  expect(await ev('st.faceState'), 'face holds steady during the rub').toEqual(faceBefore);
+
+  expect(errors).toEqual([]);
+  await context.close();
+});

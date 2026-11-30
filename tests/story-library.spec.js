@@ -7,17 +7,17 @@ import { createRunner } from '../src/story/runner.js';
 const TEMPLATE = readFileSync(new URL('../stories/placeholder.json', import.meta.url), 'utf8');
 const myStory = (change = () => {}) => { const s = JSON.parse(TEMPLATE); s.meta.title = 'My Own Story'; s.meta.tags = ['homemade']; change(s); return JSON.stringify(s); };
 const asFile = (name, text) => ({ name, mimeType: 'application/json', buffer: Buffer.from(text) });
-const card = (pg, title) => pg.locator('.story-card', { hasText: title });
+const card = (pg, title) => pg.locator('.story-card').filter({ has: pg.locator('.story-card-title', { hasText: title }) });
 const openList = (pg) => pg.locator('#btn-story-mode').dispatchEvent('pointerdown');
 async function readOn(pg) { for (let i = 0; i < 30 && await pg.locator('.story-continue', { hasText: 'Continue' }).count(); i++) await pg.locator('.story-continue').click(); }
 
 test('a valid story file can be imported, played, kept across reloads, exported and removed', async ({ browser }) => {
   const { context, pg, errors } = await openGame(browser, 390, 844);
   await openList(pg);
-  await expect(pg.locator('.story-card')).toHaveCount(2);
+  await expect(pg.locator('.story-card')).toHaveCount(3);
   await pg.locator('#story-file').setInputFiles(asFile('my_story.json', myStory()));
   await expect(pg.locator('#story-import-result')).toHaveText(/Imported "My Own Story"\./);
-  await expect(pg.locator('.story-card')).toHaveCount(3);
+  await expect(pg.locator('.story-card')).toHaveCount(4);
   await expect(card(pg, 'My Own Story').locator('.story-card-tags')).toHaveText('homemade');
 
   await pg.reload(); await pg.waitForTimeout(300); await openList(pg);
@@ -34,9 +34,9 @@ test('a valid story file can be imported, played, kept across reloads, exported 
 
   await openList(pg);
   await card(pg, 'My Own Story').locator('.story-remove').click();
-  await expect(pg.locator('.story-card')).toHaveCount(2);
+  await expect(pg.locator('.story-card')).toHaveCount(3);
   await pg.reload(); await pg.waitForTimeout(300); await openList(pg);
-  await expect(pg.locator('.story-card'), 'gone for good').toHaveCount(2);
+  await expect(pg.locator('.story-card'), 'gone for good').toHaveCount(3);
   expect(errors).toEqual([]);
   await context.close();
 });
@@ -48,7 +48,7 @@ test('a story that breaks the rules is refused, with the reasons shown', async (
   await expect(pg.locator('#story-import-result')).toContainText('Not imported: 2 problems.');
   await expect(pg.locator('#story-import-result')).toContainText('young.json: characters[0].age: is 17: every character must be 18 or over');
   await expect(pg.locator('#story-import-result')).toContainText('scene "slide_one": choices[1].next: points to "nowhere"');
-  await expect(pg.locator('.story-card')).toHaveCount(2);
+  await expect(pg.locator('.story-card')).toHaveCount(3);
 
   await pg.locator('#story-file').setInputFiles(asFile('noage.json', myStory((s) => { delete s.characters[1].age; })));
   await expect(pg.locator('#story-import-result')).toContainText('every character must declare an age of 18 or over');
@@ -60,7 +60,7 @@ test('a story that breaks the rules is refused, with the reasons shown', async (
   await pg.locator('#story-file').setInputFiles(asFile('<img src=x onerror=alert(1)>.json', '{}'));
   await expect(pg.locator('#story-import-result')).toContainText('<img src=x');
   expect(await pg.evaluate("document.querySelectorAll('#story-overlay img').length")).toBe(0);
-  await expect(pg.locator('.story-card')).toHaveCount(2);
+  await expect(pg.locator('.story-card')).toHaveCount(3);
   expect(await pg.evaluate("localStorage.getItem('bladderSim.stories')"), 'nothing was stored').toBeNull();
   expect(errors).toEqual([]);
   await context.close();
@@ -97,11 +97,11 @@ test('stories carrying a tag the player opted out of are hidden', async ({ brows
   await pg.locator('#settings-tags .setting-check', { hasText: 'office' }).locator('input').check();
   await pg.locator('#btn-back-to-start').click();
   await openList(pg);
-  await expect(pg.locator('.story-card')).toHaveCount(1);
+  await expect(pg.locator('.story-card')).toHaveCount(2);
   await expect(card(pg, 'The Meeting That Would Not End')).toHaveCount(0);
   await expect(pg.locator('#story-hidden-note')).toHaveText(/1 story is hidden by your content settings/);
   await pg.reload(); await pg.waitForTimeout(300); await openList(pg);
-  await expect(pg.locator('.story-card'), 'the opt-out is remembered').toHaveCount(1);
+  await expect(pg.locator('.story-card'), 'the opt-out is remembered').toHaveCount(2);
   expect(errors).toEqual([]);
   await context.close();
 });
@@ -109,16 +109,16 @@ test('stories carrying a tag the player opted out of are hidden', async ({ brows
 test('a story saves itself and can be continued or started over; a finished one starts fresh', async ({ browser }) => {
   const { context, pg, errors } = await openGame(browser, 390, 844);
   await openList(pg);
-  await expect(card(pg, 'Bonnie').locator('.story-btn')).toHaveText(['Play', 'Export']);
-  await card(pg, 'Bonnie').locator('.story-play').click();
+  await expect(card(pg, /^Bonnie's Long Journey$/).locator('.story-btn')).toHaveText(['Play', 'Export']);
+  await card(pg, /^Bonnie's Long Journey$/).locator('.story-play').click();
   await expect(pg.locator('#vol-lbl'), 'fullness is shown in ml when the story gives a capacity').toHaveText(/≈ 20\d0 ml/);
   await readOn(pg); await pg.locator('.story-choice', { hasText: 'Just get UP' }).click();
   await pg.locator('.story-continue').click(); // two of the hallway's lines are showing
   await pg.locator('#story-exit').click();
 
   await pg.reload(); await pg.waitForTimeout(300); await openList(pg);
-  await expect(card(pg, 'Bonnie').locator('.story-btn')).toHaveText(['Continue', 'Start over', 'Export']);
-  await card(pg, 'Bonnie').locator('.story-play').click();
+  await expect(card(pg, /^Bonnie's Long Journey$/).locator('.story-btn')).toHaveText(['Continue', 'Start over', 'Export']);
+  await card(pg, /^Bonnie's Long Journey$/).locator('.story-play').click();
   await expect(pg.locator('#story-chapter')).toHaveText(/4:14 AM — The Hallway/);
   await expect(pg.locator('#story-clock')).toHaveText('04:11');
   await expect(pg.locator('.story-stat-head')).toHaveText([/Control\s*51/, /Halo\s*100/, /Suspicion\s*30/]);
@@ -127,7 +127,7 @@ test('a story saves itself and can be continued or started over; a finished one 
   await pg.locator('#story-exit').click();
 
   await openList(pg);
-  await card(pg, 'Bonnie').locator('.story-restart').click();
+  await card(pg, /^Bonnie's Long Journey$/).locator('.story-restart').click();
   await expect(pg.locator('#story-chapter')).toHaveText(/4:10 AM — The Silent House/);
   await pg.locator('#story-exit').click();
   await pg.mouse.click(195, 300); await pg.waitForTimeout(300);
@@ -151,7 +151,7 @@ test('a story saves itself and can be continued or started over; a finished one 
 test('in story mode the speech bubble does not cover the bladder\'s legs', async ({ browser }) => {
   for (const [W, H] of [[360, 640], [390, 844]]) {
     const { context, pg } = await openGame(browser, W, H);
-    await openList(pg); await card(pg, 'Bonnie').locator('.story-play').click();
+    await openList(pg); await card(pg, /^Bonnie's Long Journey$/).locator('.story-play').click();
     await pg.locator('.story-continue').click(); // a bladder line is in the bubble
     await expect(pg.locator('#bladder-bubble')).toHaveClass(/show/);
     await pg.waitForTimeout(400);

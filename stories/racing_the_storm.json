@@ -1,0 +1,662 @@
+{
+  "schemaVersion": 1,
+  "meta": {
+    "id": "racing_the_storm",
+    "title": "Racing the Storm",
+    "author": "Gemini",
+    "rating": "18+",
+    "tags": [
+      "desperation",
+      "running",
+      "storm",
+      "outdoors",
+      "anthro"
+    ],
+    "description": "A 10 km mountain trail run turns into a triple battle between Sky, a looming thunderstorm, and three liters of water."
+  },
+  "characters": [
+    {
+      "id": "player",
+      "name": "Sky",
+      "age": 24,
+      "notes": "A tomboyish Jolteon built for speed. Stubborn, competitive, and refuses to ruin her runner's high with bathroom breaks."
+    },
+    {
+      "id": "storm",
+      "name": "The Storm",
+      "notes": "A massive wall of dark clouds, ozone, and thunder barreling down the mountain trail."
+    },
+    {
+      "id": "passersby",
+      "name": "Hikers",
+      "notes": "Scattered trail-goers hustling back to their cars before the sky opens up."
+    },
+    {
+      "id": "bladder",
+      "name": "Bladder",
+      "kind": "bladder"
+    }
+  ],
+  "stats": [
+    {
+      "id": "control",
+      "label": "Control",
+      "start": 85,
+      "thresholds": [
+        {
+          "atOrBelow": 0,
+          "goto": "breakdown"
+        }
+      ]
+    },
+    {
+      "id": "lead",
+      "label": "Storm Lead",
+      "icon": "⛈️",
+      "start": 80,
+      "thresholds": [
+        {
+          "atOrBelow": 0,
+          "goto": "ending_soaked_storm"
+        }
+      ]
+    },
+    {
+      "id": "exposure",
+      "label": "Exposure",
+      "icon": "👀",
+      "start": 0,
+      "thresholds": [
+        {
+          "atOrAbove": 100,
+          "goto": "ending_spotted"
+        }
+      ]
+    }
+  ],
+  "bladder": {
+    "startFullness": 72,
+    "fillPerMinute": 0.65,
+    "capacityMl": 1200,
+    "leakOnFail": {
+      "above": 80,
+      "amount": 2,
+      "effects": [
+        {
+          "stat": "exposure",
+          "add": 5
+        }
+      ],
+      "bladder": "A hot splash escapes into your shorts! Squeeze your thighs and keep moving."
+    }
+  },
+  "clock": {
+    "start": "16:15"
+  },
+  "chapters": [
+    {
+      "name": "The Midpoint",
+      "icon": "💧"
+    },
+    {
+      "name": "The Ridge",
+      "icon": "⚡"
+    },
+    {
+      "name": "The Final Stretch",
+      "icon": "🏃‍♀️"
+    },
+    {
+      "name": "The Clearing",
+      "icon": "🌲"
+    }
+  ],
+  "modes": [
+    {
+      "flag": "heavy_hydrator",
+      "label": "Refilled Bottle",
+      "minigameDifficulty": 1,
+      "fillMultiplier": 1.25
+    }
+  ],
+  "choiceSets": [
+    {
+      "id": "pace_choices",
+      "options": [
+        {
+          "key": "sprint_hard",
+          "effects": [
+            {
+              "stat": "lead",
+              "add": 15
+            },
+            {
+              "stat": "control",
+              "add": -15
+            }
+          ]
+        },
+        {
+          "key": "steady_trot",
+          "effects": [
+            {
+              "stat": "lead",
+              "add": -10
+            },
+            {
+              "stat": "control",
+              "add": 5
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "triggers": [
+    {
+      "when": [
+        {
+          "stat": "exposure",
+          "gte": 55
+        }
+      ],
+      "scene": "hikers_passing"
+    },
+    {
+      "when": [
+        {
+          "stat": "fullness",
+          "gte": 85
+        }
+      ],
+      "bladder": "Maximum capacity reached! Every footfall slams against your strained sphincter.",
+      "minigame": {
+        "id": "tremor_lock",
+        "difficulty": 2,
+        "prompt": "Clench against the impact of your stride!",
+        "success": {
+          "effects": [
+            {
+              "stat": "control",
+              "add": 10
+            }
+          ]
+        },
+        "fail": {
+          "effects": [
+            {
+              "stat": "control",
+              "add": -25
+            },
+            {
+              "stat": "exposure",
+              "add": 15
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "start": "trail_midpoint",
+  "scenes": [
+    {
+      "id": "trail_midpoint",
+      "title": "4:15 PM — The Midpoint Rest Stop",
+      "chapter": "The Midpoint",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": "The air smells sharply of ozone as dark clouds swallow the mountain peaks behind you. You've already downed your 1.5-liter bottle during the first half of your 10 km run."
+        },
+        {
+          "speaker": "player",
+          "text": "Anyone else would have called it wraps and gone home. Not me. I'm finishing this run before a single drop catches me."
+        },
+        {
+          "speaker": "bladder",
+          "text": "You drank a liter and a half. There's a restroom right at this trail marker. Use it."
+        }
+      ],
+      "choices": [
+        {
+          "text": "Skip the bathroom to keep your runner's high, refill your bottle, and chug it on the move.",
+          "effects": [
+            {
+              "flag": "heavy_hydrator"
+            },
+            {
+              "drink": 35
+            },
+            {
+              "stat": "lead",
+              "add": 15
+            },
+            {
+              "minutes": 8
+            }
+          ],
+          "next": "the_ridge"
+        },
+        {
+          "text": "Skip the bathroom, leave the bottle empty, and push your pace down the trail.",
+          "effects": [
+            {
+              "stat": "lead",
+              "add": 10
+            },
+            {
+              "stat": "control",
+              "add": -5
+            },
+            {
+              "minutes": 8
+            }
+          ],
+          "next": "the_ridge"
+        }
+      ]
+    },
+    {
+      "id": "the_ridge",
+      "title": "4:23 PM — Static in the Fur",
+      "chapter": "The Ridge",
+      "onEnter": [
+        {
+          "clock": "16:23"
+        }
+      ],
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": "Thunder shakes the mountain air. Your spiky yellow fur bristles with excitement—or maybe just the heavy static electricity rolling off the clouds behind you."
+        },
+        {
+          "speaker": "player",
+          "text": "Come on then! Let's see what you've got!"
+        },
+        {
+          "speaker": "bladder",
+          "text": "Every time your sneakers hit the dirt, three liters of water slosh right into me. Slow down before you spring a leak."
+        }
+      ],
+      "choices": [
+        {
+          "text": "Sprint down the ridge at full speed, enduring the heavy sloshing in your abdomen.",
+          "effects": [
+            {
+              "stat": "lead",
+              "add": 20
+            },
+            {
+              "stat": "control",
+              "add": -20
+            },
+            {
+              "minutes": 7
+            }
+          ],
+          "next": "the_turn"
+        },
+        {
+          "text": "Drop to a controlled lope and focus on tightening your holding muscles.",
+          "minigame": {
+            "id": "breathe",
+            "difficulty": 2,
+            "prompt": "Steady your breathing and hold tight.",
+            "success": {
+              "effects": [
+                {
+                  "stat": "control",
+                  "add": 10
+                },
+                {
+                  "stat": "lead",
+                  "add": -10
+                },
+                {
+                  "minutes": 9
+                }
+              ]
+            },
+            "fail": {
+              "effects": [
+                {
+                  "stat": "control",
+                  "add": -15
+                },
+                {
+                  "stat": "lead",
+                  "add": -15
+                },
+                {
+                  "minutes": 9
+                }
+              ]
+            }
+          },
+          "next": "the_turn"
+        }
+      ]
+    },
+    {
+      "id": "the_turn",
+      "title": "4:31 PM — The Final Turn",
+      "chapter": "The Final Stretch",
+      "onEnter": [
+        {
+          "clock": "16:31"
+        }
+      ],
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": "You round the last bend. Through the trees, the final rest stop building and the parking lot beyond come into view—only a few hundred meters away."
+        },
+        {
+          "speaker": "player",
+          "text": "There it is! I'm going to win! I'm actually going to beat it!"
+        },
+        {
+          "speaker": "bladder",
+          "text": "A sharp, threatening twinge shoots through your lower belly. You aren't making it at a sprint."
+        }
+      ],
+      "choices": [
+        {
+          "text": "Ignore the warning twinge and barrel toward the restroom doors.",
+          "minigame": {
+            "id": "mash",
+            "difficulty": 3,
+            "prompt": "Outrun the storm AND your bladder!",
+            "success": {
+              "effects": [
+                {
+                  "stat": "lead",
+                  "add": 15
+                },
+                {
+                  "stat": "control",
+                  "add": -15
+                },
+                {
+                  "minutes": 4
+                }
+              ],
+              "next": "the_crawl"
+            },
+            "fail": {
+              "effects": [
+                {
+                  "stat": "control",
+                  "add": -30
+                },
+                {
+                  "stat": "exposure",
+                  "add": 25
+                },
+                {
+                  "minutes": 5
+                }
+              ],
+              "next": "the_crawl"
+            }
+          }
+        },
+        {
+          "text": "Slow to a stiff trot and press a hand firmly against your crotch to stop a leak.",
+          "effects": [
+            {
+              "stat": "lead",
+              "add": -20
+            },
+            {
+              "stat": "exposure",
+              "add": 20
+            },
+            {
+              "stat": "control",
+              "add": 5
+            },
+            {
+              "minutes": 6
+            }
+          ],
+          "next": "the_crawl"
+        }
+      ]
+    },
+    {
+      "id": "hikers_passing",
+      "title": "Hurried Passersby",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": "A couple of hikers hurry past you toward the parking lot, glances flickering toward your hunched posture and the hand pressed between your thighs."
+        },
+        {
+          "speaker": "passersby",
+          "text": "Better hurry, runner! Sky's about to open up!"
+        }
+      ],
+      "choices": [
+        {
+          "text": "Give a strained nod, drop your hand, and try to look like you're just stretching a cramp.",
+          "effects": [
+            {
+              "stat": "exposure",
+              "add": -15
+            },
+            {
+              "stat": "control",
+              "add": -15
+            }
+          ],
+          "next": "return"
+        },
+        {
+          "text": "Keep clutching yourself and whimper softly as you hobble past them.",
+          "effects": [
+            {
+              "stat": "exposure",
+              "add": 25
+            },
+            {
+              "stat": "control",
+              "add": 5
+            }
+          ],
+          "next": "return"
+        }
+      ]
+    },
+    {
+      "id": "the_crawl",
+      "title": "4:37 PM — Over a Hundred Meters Left",
+      "chapter": "The Final Stretch",
+      "onEnter": [
+        {
+          "clock": "16:37"
+        }
+      ],
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": "A chilly gale whips through your fur. Another heavy, warm spurt soaks into your black shorts, forcing you to a dead stop just over a hundred meters from the building."
+        },
+        {
+          "speaker": "player",
+          "text": "No, no, no, no! Just a few seconds more! The restroom is RIGHT THERE!"
+        },
+        {
+          "speaker": "bladder",
+          "text": "CRACK! Lightning flashes right overhead. The thunder makes your sphincter spasm."
+        }
+      ],
+      "choices": [
+        {
+          "text": "Clamp your knees together, squeeze with both hands, and try to waddle the last hundred meters.",
+          "minigame": {
+            "id": "leaks",
+            "difficulty": 4,
+            "prompt": "Hold the floodgates shut! Reach the door!",
+            "success": {
+              "effects": [
+                {
+                  "void": true
+                }
+              ],
+              "next": "ending_photo_finish"
+            },
+            "fail": {
+              "effects": [
+                {
+                  "stat": "control",
+                  "add": -100
+                }
+              ],
+              "next": "ending_soaked_shorts"
+            }
+          }
+        },
+        {
+          "text": "Give up on the building and dive into the dense trees and bushes off the trail!",
+          "effects": [
+            {
+              "stat": "lead",
+              "add": -15
+            },
+            {
+              "stat": "exposure",
+              "add": 10
+            },
+            {
+              "minutes": 2
+            }
+          ],
+          "next": "the_oak_tree"
+        }
+      ]
+    },
+    {
+      "id": "the_oak_tree",
+      "title": "4:39 PM — Behind the Oak Tree",
+      "chapter": "The Clearing",
+      "onEnter": [
+        {
+          "clock": "16:39"
+        }
+      ],
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": "You waddle behind a massive oak tree, hopping frantically from foot to foot as your shorts darken with leaking warmth."
+        },
+        {
+          "speaker": "player",
+          "text": "Damn it! Come on! Come on!"
+        },
+        {
+          "speaker": "bladder",
+          "text": "Your trembling fingers fumble with the drawstring. You're out of time."
+        }
+      ],
+      "choices": [
+        {
+          "text": "Yank the drawstring loose and shove your shorts and panties down to your knees!",
+          "minigame": {
+            "id": "swipe_away",
+            "difficulty": 3,
+            "prompt": "Get your shorts down before you lose total control!",
+            "success": {
+              "effects": [
+                {
+                  "void": true
+                }
+              ],
+              "next": "ending_canon_oak"
+            },
+            "fail": {
+              "effects": [
+                {
+                  "stat": "control",
+                  "add": -100
+                }
+              ],
+              "next": "ending_soaked_shorts"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "breakdown",
+      "title": "The Floodgates Open",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": "Your legs lock up on the dirt path. A fierce shudder runs from your ears to your tail.",
+          "bladder": "I warned you. Three liters was too much."
+        },
+        {
+          "speaker": "player",
+          "text": "No... not right here on the trail...",
+          "mood": "whimpering",
+          "bladder": "The storm is about to wash everything away anyway. Let go."
+        },
+        {
+          "speaker": "narrator",
+          "text": "Hot relief floods your panties and darkens your form-fitting black shorts, running down your legs into your sneakers just as the first fat raindrops hit your face."
+        }
+      ],
+      "next": "ending_soaked_shorts",
+      "closing": true
+    }
+  ],
+  "endings": [
+    {
+      "id": "ending_photo_finish",
+      "kind": "good",
+      "title": "Undefeated Champion",
+      "text": "With a final, desperate burst of speed, you slam through the rest stop doors and lock yourself in a stall just as the sky outside explodes into a torrential downpour. Damp shorts aside, you beat the storm AND made it to a toilet. Sky remains undefeated."
+    },
+    {
+      "id": "ending_canon_oak",
+      "kind": "neutral",
+      "title": "The Oak Tree Relief",
+      "text": "You barely get your soaked shorts past your thighs before a fire-hose stream splatters loudly against the oak tree. As blissful relief washes over you, a wall of freezing rain crashes through the canopy, soaking you head to toe. You lost to both your bladder and the storm—and you can't help laughing as you dash to your car."
+    },
+    {
+      "id": "ending_soaked_storm",
+      "kind": "neutral",
+      "title": "Caught in the Deluge",
+      "text": "You held onto your bladder, but the storm had better endurance. A freezing wall of rain overtakes you halfway down the final stretch, drenching your fur to the bone and making the urge ten times worse for the squelching sprint back to your car."
+    },
+    {
+      "id": "ending_spotted",
+      "kind": "bad",
+      "title": "Trail Spectacle",
+      "text": "Between the frantic hopping, clutching your crotch, and obvious dark patches spreading across your shorts, every single hiker heading to the parking lot got an eyeful. You make it to your car burning with embarrassment as the thunder mocks you overhead."
+    },
+    {
+      "id": "ending_soaked_shorts",
+      "kind": "bad",
+      "accident": true,
+      "title": "Total Washout",
+      "text": "Your strained muscles finally give out completely on the trail. What feels like gallons of warm pee gushes through your shorts right before the thunderstorm unleashes its downpour, leaving you drenched inside and out for a very awkward drive home."
+    }
+  ],
+  "scorecard": [
+    {
+      "label": "Storm Lead",
+      "stat": "lead"
+    },
+    {
+      "label": "Control Remaining",
+      "stat": "control"
+    },
+    {
+      "label": "Bladder Fullness",
+      "stat": "fullness"
+    }
+  ]
+}

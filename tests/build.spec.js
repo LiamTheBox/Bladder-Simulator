@@ -35,8 +35,8 @@ test('production build starts and loads nothing from other hosts', async ({ brow
   await pg.locator('#btn-settings').dispatchEvent('pointerdown');
   await pg.locator('#btn-back-to-start').click();
   await pg.locator('#btn-story-mode').dispatchEvent('pointerdown');
-  await expect(pg.locator('.story-card-title')).toHaveText(["Bonnie's Long Journey", 'The Meeting That Would Not End']);
-  await pg.locator('.story-card', { hasText: 'Bonnie' }).locator('.story-play').click();
+  await expect(pg.locator('.story-card-title')).toHaveText(["Bonnie's Long Journey", "Bonnie's Long Journey: Day Two Extended", 'The Meeting That Would Not End']);
+  await pg.locator('.story-card').filter({ has: pg.locator('.story-card-title', { hasText: /^Bonnie's Long Journey$/ }) }).locator('.story-play').click();
   await expect(pg.locator('#story-chapter')).toHaveText('Chapter 1 · 4:10 AM — The Silent House');
   await pg.locator('.story-continue').click();
   await expect(pg.locator('#bladder-bubble')).toHaveClass(/show/);

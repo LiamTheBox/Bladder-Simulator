@@ -16,9 +16,23 @@ export function annoy() {
   if (st.mood.annoy >= MOOD_RULES.grumpyAfter) { st.mood.annoy = 0; setMood('grumpy'); }
 }
 
+// Rubbing calms annoyance and shifts into grateful — unless it is currently grumpy (needs rubbing to cool down
+// first), frazzled by a peaking urge wave, or bursting above the fullness limit.
+export function sootheMood() {
+  st.mood.annoy = 0;
+  if (st.mood.id === 'grumpy' || st.mood.id === 'frazzled') return;
+  if (st.volume / 100 > MOOD_RULES.yieldAbove && st.isClosed) return;
+  if (st.mood.id !== 'grateful') setMood('grateful');
+  else st.mood.timer = MOODS.grateful.sec;
+}
+
 export function updateMood(dt) {
   st.mood.annoy = Math.max(0, st.mood.annoy - MOOD_RULES.annoyDecayPerSec * dt);
-  if (st.mood.timer > 0) { st.mood.timer -= dt; if (st.mood.timer <= 0) { st.mood.timer = 0; st.mood.id = null; } }
+  if (st.mood.timer > 0) {
+    const rate = (st.mood.id === 'grumpy' && st.soothe.timer > 0) ? MOOD_RULES.sootheCalmSpeed : 1;
+    st.mood.timer -= dt * rate;
+    if (st.mood.timer <= 0) { st.mood.timer = 0; st.mood.id = null; st.faceTimer = 0; }
+  }
   if (st.urge >= MOOD_RULES.frazzledUrge && st.volume >= MOOD_RULES.frazzledFill && st.mood.id !== 'frazzled') setMood('frazzled', false);
 }
 

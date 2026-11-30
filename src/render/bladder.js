@@ -1,7 +1,7 @@
 // The bladder's outline: a pear that bulges with fill, squeeze, stretch, tilt, slosh and pokes.
 import { st } from '../sim/state.js';
 import { TUNING } from '../config/tuning.js';
-import { tautness } from '../sim/geometry.js';
+import { tautness, contractionPull } from '../sim/geometry.js';
 
 export function drawSmoothPath(ctx, points) {
   ctx.beginPath();
@@ -39,8 +39,10 @@ export function getPearPoints(cx, cy, baseR, t, fillPerc) {
     r -= baseR * 0.4 * sq * Math.exp(-(ey * ey) / 0.16);
     r += baseR * 0.2 * sq * ey * ey;
 
-    // an urge wave: the whole bladder swells and sinks in quick throbs, stronger as the wave rises
-    r += baseR * TUNING.urgeThrob * st.urge * Math.pow(Math.sin(t * 9), 2);
+    // an urge wave: before a spike, the whole bladder swells and sinks in quick throbs; as a minigame runs,
+    // downward contraction waves tighten inward as if trying to push liquid out
+    r += baseR * TUNING.urgeThrob * st.urge * (1 - st.contraction) * Math.pow(Math.sin(t * 9), 2);
+    r -= baseR * contractionPull(ey, t);
 
     const stretch = Math.max(st.drag.dist, st.viscoelasticCreep * 3);
     if (stretch > 0.1) {
@@ -58,6 +60,7 @@ export function getPearPoints(cx, cy, baseR, t, fillPerc) {
        while (pDiff > Math.PI) pDiff -= Math.PI * 2; while (pDiff < -Math.PI) pDiff += Math.PI * 2;
        r -= (st.pokeTimer * baseR * 0.15) * Math.exp(-(pDiff * pDiff) / 0.1);
     }
+    r = Math.max(baseR * 0.25, r);
     points.push({ x: cx + Math.cos(th) * r, y: cy + Math.sin(th) * r });
   }
   return points;

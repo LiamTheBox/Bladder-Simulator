@@ -2,6 +2,7 @@
 // and progress live in the browser's storage, which may be blocked, full or hold junk: every access is guarded.
 import placeholderText from '../../stories/placeholder.json?raw';
 import journeyText from '../../stories/bonnies_journey.json?raw';
+import dayTwoText from '../../stories/bonnie_s_day_two_extended.json?raw';
 import { parseStory } from './loader.js';
 import { LIMITS } from './schema.js';
 
@@ -10,7 +11,11 @@ const SAVES_KEY = 'bladderSim.saves';
 export const MAX_IMPORTED = 12;
 export const TEMPLATE = { file: 'story_template.json', text: placeholderText };
 
-const BUNDLED = [['bonnies_journey.json', journeyText], ['placeholder.json', placeholderText]];
+const BUNDLED = [
+  ['bonnies_journey.json', journeyText],
+  ['bonnie_s_day_two_extended.json', dayTwoText],
+  ['placeholder.json', placeholderText],
+];
 
 function read(key, fallback) {
   try { const v = JSON.parse(localStorage.getItem(key) ?? 'null'); return v ?? fallback; } catch (e) { return fallback; }

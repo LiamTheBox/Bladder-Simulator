@@ -5,7 +5,7 @@ import { TUNING as T } from '../config/tuning.js';
 import { st } from './state.js';
 import { bladderGeom, tautness } from './geometry.js';
 import { emit } from './events.js';
-import { setMood, annoy } from './mood.js';
+import { annoy, sootheMood } from './mood.js';
 
 function squeezeSpeaks() {
   if (st.squeeze.tension > T.squeezeSpeakAt && !st.squeeze.spoke) { st.squeeze.spoke = true; emit('interaction', { type: 'squeeze' }); }
@@ -54,7 +54,11 @@ export function touchMove(mx, my, count, pinchDist) {
     else if (st.soothe.lastX !== 0) {
       st.soothe.acc += Math.hypot(mx - st.soothe.lastX, my - st.soothe.lastY);
       st.soothe.lastX = mx; st.soothe.lastY = my;
-      if (st.soothe.acc > T.sootheSpeakDist) { if (st.soothe.timer <= 0) { emit('interaction', { type: 'soothe' }); setMood('grateful'); } st.soothe.timer = T.sootheHoldSec; st.faceTimer = 0; }
+      if (st.soothe.acc > T.sootheSpeakDist) {
+        if (st.soothe.timer <= 0) emit('interaction', { type: 'soothe' });
+        st.soothe.timer = T.sootheHoldSec;
+        sootheMood();
+      }
     }
   }
 }

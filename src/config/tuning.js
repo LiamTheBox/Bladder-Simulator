@@ -77,6 +77,15 @@ export const TUNING = {
   urgeDrainBoost: 1.0,           // at the top of a rising wave, holding costs this much more stamina (1.0 = double)
   urgeHeartSpeedup: 0.3,         // ...and the heart beats this much faster
   urgeThrob: 0.035,              // drawing: how far the bladder swells with each throb, in radii
+  // Contraction waves during a minigame (st.contraction, 0..1): the bladder keeps squeezing inward in downward
+  // waves as if trying to push liquid out, then relaxes smoothly back to its original size once the minigame ends.
+  contractionBuildPerSec: 0.22,  // how fast contraction tightens while a minigame runs (~4.5 s to full)
+  contractionFallRate: 2.2,      // how fast it relaxes back to rest after the minigame ends
+  contractionShrink: 0.13,       // overall inward squeeze at full contraction, in radii
+  contractionTopPress: 0.06,     // extra downward press on the top dome, bearing down toward the outlet
+  contractionWaveAmp: 0.09,      // depth of each downward contraction wave, in radii
+  contractionWaveHz: 1.15,       // contraction waves per second during a minigame
+  contractionLevelRise: 0.18,    // drawing: liquid rises slightly as the contracting walls press inward
   // Sim mode picks one of these at random, but never one of the last simSpikeNoRepeat games played
   simSpikePool: ['mash', 'leaks', 'breathe', 'swipe_away', 'distraction_popups', 'tremor_lock', 'tiptoe', 'steady_the_slosh', 'think_of_something_else'],
   simSpikeNoRepeat: 2,

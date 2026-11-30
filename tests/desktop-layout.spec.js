@@ -20,7 +20,7 @@ function expectBladderFits(fit) {
 }
 async function startBonnie(pg) {
   await pg.locator('#btn-story-mode').dispatchEvent('pointerdown');
-  await pg.locator('.story-card', { hasText: /Bonnie/ }).locator('.story-play').click();
+  await pg.locator('.story-card').filter({ has: pg.locator('.story-card-title', { hasText: /^Bonnie's Long Journey$/ }) }).locator('.story-play').click();
   await expect(pg.locator('#toy-container')).toHaveClass(/story-mode/);
 }
 

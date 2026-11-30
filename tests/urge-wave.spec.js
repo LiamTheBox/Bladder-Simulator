@@ -88,3 +88,43 @@ test('the developer panel can bring a wave on to watch it build', async ({ brows
   expect(errors).toEqual([]);
   await context.close();
 });
+
+test('during a minigame the bladder contracts in waves and relaxes back to its original size after it ends', async ({ browser }) => {
+  const { context, errors, ev, wait } = await started(browser);
+  await ev('st.volume=70; st.isClosed=true; st.stamina=100; st.urge=0; st.contraction=0');
+  const measureWidth = (t) => ev(`import('/src/render/bladder.js').then(({ getPearPoints }) => {
+    const keepVal = st.slosh.val; st.slosh.val = 0;
+    const p = getPearPoints(0, 0, 100, ${t}, 0.7);
+    st.slosh.val = keepVal;
+    return { width: p[0].x - p[32].x, height: p[16].y - p[48].y };
+  })`);
+  const rest = await measureWidth(0);
+
+  await ev("startMinigame({ id: 'mash', difficulty: 2, duration: 8 })");
+  await wait(800);
+  const earlyC = await ev('st.contraction');
+  expect(earlyC, 'contraction starts building during the minigame').toBeGreaterThan(0.08);
+  await wait(1600);
+  const laterC = await ev('st.contraction');
+  expect(laterC, 'keeps contracting further as the minigame continues').toBeGreaterThan(earlyC + 0.15);
+
+  const contracted = await measureWidth(0.45);
+  expect(contracted.width, 'bladder shrinks inward horizontally').toBeLessThan(rest.width - 10);
+  expect(contracted.height, 'bladder shrinks inward vertically').toBeLessThan(rest.height - 10);
+
+  // At a fixed contraction level, different times in a wave cycle produce different waist widths as the wave sweeps down
+  const wTop = await measureWidth(0.05);
+  const wMid = await measureWidth(0.45);
+  expect(wMid.width, 'downward contraction wave squeezes the waist tighter as it passes the middle').toBeLessThan(wTop.width - 2);
+
+  await ev('endMinigame(true)');
+  await wait(800);
+  const relaxingC = await ev('st.contraction');
+  expect(relaxingC, 'relaxes smoothly after the minigame ends').toBeLessThan(laterC);
+  await expect.poll(() => ev('st.contraction'), { timeout: 4000 }).toBe(0);
+  const after = await measureWidth(0);
+  expect(after.width).toBeCloseTo(rest.width, 5);
+  expect(after.height).toBeCloseTo(rest.height, 5);
+  expect(errors).toEqual([]);
+  await context.close();
+});

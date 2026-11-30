@@ -7,6 +7,7 @@ import { bladderGeom, tautness } from './geometry.js';
 import { emit } from './events.js';
 import { setSphincter, triggerAccident } from './actions.js';
 import { updateMood, moodFace, withExtras } from './mood.js';
+import { MOOD_RULES } from '../config/moods.js';
 
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
@@ -14,7 +15,10 @@ const pick = (list) => list[Math.floor(Math.random() * list.length)];
 export function stepSim(dt, pointerCount) {
   // Interaction effects fade out on their own
   if (st.pokeTimer > 0) st.pokeTimer = Math.max(0, st.pokeTimer - dt * T.pokeDecayRate);
-  if (st.soothe.timer > 0) st.soothe.timer = Math.max(0, st.soothe.timer - dt);
+  if (st.soothe.timer > 0) {
+    st.soothe.timer = Math.max(0, st.soothe.timer - dt);
+    if (st.soothe.timer === 0) st.faceTimer = 0;
+  }
   if (st.squeeze.wheelTimer > 0) {
     st.squeeze.wheelTimer -= dt;
     if (st.squeeze.wheelTimer <= 0 && pointerCount < 2) { st.squeeze.active = false; st.squeeze.spoke = false; }
@@ -46,10 +50,11 @@ export function stepSim(dt, pointerCount) {
   st.faceTimer -= dt;
   const fill = st.volume / 100;
   if (st.faceTimer <= 0 && !st.failureEvent) {
-    st.faceTimer = (st.soothe.timer > 0 || st.pokeTimer > 0 || st.drag.active) ? 0.4 : 5.0; // re-check quickly during interactions
+    st.faceTimer = (st.pokeTimer > 0 || st.drag.active) ? 0.4 : st.soothe.timer > 0 ? 2.0 : 5.0; // re-check quickly during pokes/stretches; keep soothing steady
+    const tooFullToSmile = fill > MOOD_RULES.yieldAbove && st.isClosed;
     const mood = moodFace(fill);
     if (mood) st.faceState = mood;
-    else if (st.soothe.timer > 0 || (!st.isClosed && fill > 0)) st.faceState = { e: 'happy_closed', m: 'smile' };
+    else if ((st.soothe.timer > 0 && !tooFullToSmile) || (!st.isClosed && fill > 0)) st.faceState = { e: 'happy_closed', m: 'smile' };
     else if (st.pokeTimer > 0) st.faceState = { e: 'wide_shake', m: 'zigzag' };
     else if (st.drag.active) st.faceState = { e: 'x_eyes', m: 'small_o' };
     else if (fill > 0.8 && st.isClosed) st.faceState = pick(withExtras([{ e: 'shut_tight', m: 'zigzag' }, { e: 'squint', m: 'nervous' }, { e: 'wide_shake', m: 'zigzag' }], 'strained'));
@@ -179,6 +184,14 @@ export function stepSim(dt, pointerCount) {
   const urgeTarget = st.minigame.active ? 1 : spikeComing ? Math.max(0, Math.min(1, 1 - st.minigame.cooldown / T.urgeBuildSec)) : 0;
   st.urge = urgeTarget > st.urge ? urgeTarget : st.urge + (urgeTarget - st.urge) * Math.min(1, T.urgeFallRate * dt);
   if (st.urge < 0.005) st.urge = 0;
+
+  // Contraction animation: tightens steadily during a minigame and relaxes back to original size once it ends
+  if (st.minigame.active) {
+    st.contraction = Math.min(1, st.contraction + T.contractionBuildPerSec * dt);
+  } else if (st.contraction > 0) {
+    st.contraction *= Math.exp(-dt * T.contractionFallRate);
+    if (st.contraction < 0.005) st.contraction = 0;
+  }
 
   announceThresholds('volume', st.prevVolume, st.volume, T.volumeThresholds);
   announceThresholds('stamina', st.prevStamina, st.stamina, T.staminaThresholds);

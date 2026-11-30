@@ -179,7 +179,7 @@ test('the Story tab moves through a running story: skip, jump to a chapter or an
   await pg.locator('#btn-settings').dispatchEvent('pointerdown');
   await pg.locator('#btn-back-to-start').click();
   await pg.locator('#btn-story-mode').dispatchEvent('pointerdown');
-  await pg.locator('.story-card', { hasText: /Bonnie/ }).locator('.story-play').click();
+  await pg.locator('.story-card').filter({ has: pg.locator('.story-card-title', { hasText: /^Bonnie's Long Journey$/ }) }).locator('.story-play').click();
   await expect.poll(() => ev('isStoryActive()')).toBe(true); // the story starts once audio is unlocked, a moment later
   await expect(pg.locator('#btn-dev'), 'the tools are there in a story too').toBeVisible();
 
@@ -206,7 +206,7 @@ test('the Story tab moves through a running story: skip, jump to a chapter or an
 test('in a story on a wide screen the drawer opens over the bladder\'s side, leaving the text readable', async ({ browser }) => {
   const { context, pg, errors, ev } = await openGame(browser, 1366, 768).then((g) => ({ ...g, ev: (js) => g.pg.evaluate(js) }));
   await pg.locator('#btn-story-mode').dispatchEvent('pointerdown');
-  await pg.locator('.story-card', { hasText: /Bonnie/ }).locator('.story-play').click();
+  await pg.locator('.story-card').filter({ has: pg.locator('.story-card-title', { hasText: /^Bonnie's Long Journey$/ }) }).locator('.story-play').click();
   await expect.poll(() => ev('isStoryActive()')).toBe(true);
   await pg.locator('#btn-dev').click();
   const box = await pg.locator('#dev-overlay .modal-box').boundingBox(), text = await pg.locator('#story-panel').boundingBox();

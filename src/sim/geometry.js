@@ -19,3 +19,16 @@ export function bladderGeom(fill = st.volume / 100) {
 // How taut the bladder is: 0 up to TUNING.tautFrom % full, 1 when full. Rules (stiffness, stretch, squeeze) and the
 // drawing (wobble, thinning skin) both read it.
 export function tautness(volume = st.volume) { return Math.max(0, Math.min(1, (volume - TUNING.tautFrom) / (100 - TUNING.tautFrom))); }
+
+// How far the bladder wall is pulled inward (as a share of baseR) at vertical position ey (-1 top .. 1 bottom)
+// during a minigame's contraction waves: sustained squeeze + top pressing down + downward peristaltic wave.
+export function contractionPull(ey, t) {
+  const c = st.contraction;
+  if (c <= 0) return 0;
+  const phase = ((t * TUNING.contractionWaveHz) % 1 + 1) % 1;
+  const env = Math.pow(Math.sin(phase * Math.PI), 0.7);
+  const waveY = -1.15 + phase * 2.3;
+  const band = Math.exp(-((ey - waveY) * (ey - waveY)) / 0.28);
+  const topPress = ey < 0 ? TUNING.contractionTopPress * (-ey) : 0;
+  return (TUNING.contractionShrink + topPress) * c + TUNING.contractionWaveAmp * Math.sqrt(c) * env * band;
+}

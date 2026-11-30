@@ -1,16 +1,18 @@
 // Draws one frame from the current state. Reads state only; all motion is advanced in sim/.
 import { TUNING } from '../config/tuning.js';
 import { st } from '../sim/state.js';
-import { bladderGeom, tautness } from '../sim/geometry.js';
+import { bladderGeom, tautness, contractionPull } from '../sim/geometry.js';
 import { canvasContainer, canvas, ctx } from './canvas.js';
 import { drawSmoothPath, getPearPoints, squeezeAmount } from './bladder.js';
 import { drawCuteFace } from './face.js';
 import { drawPottyDanceLegs } from './legs.js';
 import { drawMinigame } from '../minigames/index.js';
 
-// How high the liquid stands in the outline, 0 (empty) to 1 (to the top), for a fill of 0..1 and a squeeze
-// (squeezeAmount(): 1 = hardest, below zero on the rebound)
-export function fluidLevel(fillPerc, sq) { return Math.max(0, Math.min(1, fillPerc * (1 + TUNING.squeezeLevelRise * sq))); }
+// How high the liquid stands in the outline, 0 (empty) to 1 (to the top), for a fill of 0..1, a squeeze,
+// and minigame contraction (squeezeAmount(): 1 = hardest, below zero on the rebound)
+export function fluidLevel(fillPerc, sq, contraction = 0) {
+  return Math.max(0, Math.min(1, fillPerc * (1 + TUNING.squeezeLevelRise * sq + TUNING.contractionLevelRise * contraction)));
+}
 
 export function renderCanvas(t, fillPerc) {
   if(!canvasContainer) return;
@@ -45,9 +47,9 @@ export function renderCanvas(t, fillPerc) {
   // A squeeze leaves less room, so the same liquid stands higher.
   const sq = squeezeAmount();
   const { topY, botY } = pearPoints.reduce((b, p) => ({ topY: Math.min(b.topY, p.y), botY: Math.max(b.botY, p.y) }), { topY: Infinity, botY: -Infinity });
-  const fluidY = botY - (botY - topY) * fluidLevel(fillPerc, sq);
+  const fluidY = botY - (botY - topY) * fluidLevel(fillPerc, sq, st.contraction);
   const sloshTilt = st.gravity.x * 0.5 + Math.sin(t * 2.5) * 0.05 + (st.slosh.val * 0.015);
-  const waveAmp = 4 + Math.abs(st.slosh.val * 4);
+  const waveAmp = 4 + Math.abs(st.slosh.val * 4) + st.contraction * 2.5;
 
   if (fillPerc > 0) {
     const drawWave = (lv, tilt, wAmp) => {
@@ -98,7 +100,9 @@ export function renderCanvas(t, fillPerc) {
   drawSmoothPath(ctx, pearPoints);
   ctx.lineWidth = Math.max(2, baseR * 0.025 * (1 - taut * 0.4)); ctx.strokeStyle = `rgba(244, 114, 182, ${0.5 + taut * 0.3})`; ctx.stroke();
 
-  drawCuteFace(ctx, cx, cy, baseR, t, fillPerc, st.isClosed, st.gravity.x);
+  const faceR = baseR * (1 - st.contraction * TUNING.contractionShrink * 0.7);
+  const faceCy = cy + baseR * st.contraction * TUNING.contractionTopPress * 0.4;
+  drawCuteFace(ctx, cx, faceCy, faceR, t, fillPerc, st.isClosed, st.gravity.x);
 
   // The rubber band that does the squeezing: the front half of a loop around the waist, from the outline's
   // rightmost point (pearPoints[0]) to its leftmost (pearPoints[32]). It fades in as the squeeze takes hold.
@@ -114,14 +118,15 @@ export function renderCanvas(t, fillPerc) {
   
   ctx.fillStyle = 'rgba(186, 230, 253, 0.8)'; 
   st.sweatDrops.forEach(s => {
-    const dropR = baseR * 0.98, sx = cx + Math.cos(s.th) * dropR, sy = cy + Math.sin(s.th) * dropR;
+    const dropR = baseR * 0.98 * (1 - contractionPull(Math.sin(s.th), t));
+    const sx = cx + Math.cos(s.th) * dropR, sy = cy + Math.sin(s.th) * dropR;
     ctx.save(); ctx.translate(sx, sy); ctx.rotate(s.th + Math.PI/2); ctx.globalAlpha = Math.max(0, s.life);
     ctx.beginPath(); ctx.ellipse(0, 0, s.size * 0.6, s.size * 1.6, 0, 0, Math.PI*2); ctx.fill();
     ctx.fillStyle = 'white'; ctx.beginPath(); ctx.arc(-s.size*0.2, -s.size*0.5, s.size*0.2, 0, Math.PI*2); ctx.fill();
     ctx.restore();
   });
 
-  drawPottyDanceLegs(ctx, cx, cy, baseR);
+  drawPottyDanceLegs(ctx, cx, cy, baseR, t);
 
   drawMinigame(ctx, G, t);
 }

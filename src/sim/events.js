@@ -29,6 +29,8 @@
 //     voiceCue (category)                a good moment for a voice line; a listener returns true if it was spoken
 //     heartbeat                          one beat
 //     danceBeat        { move }          one beat of the current potty-dance move (a step, a clench, a hop landing)
+//     idleAction       { type: 'yawn'|'stretch'|'dance'|'wiggle' }
+//                                        a nearly empty, idle bladder amusing itself (sim/idle.js)
 //     haptic (pattern)                   a vibration
 //     fillFlow (bool) / drainFlow (bool) every frame: whether fluid is rushing in / out right now
 const listeners = {};

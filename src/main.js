@@ -23,10 +23,11 @@ import { bladderGeom, setPlayAreaSize } from './sim/geometry.js';
 import { stepSim, stepHeartbeat } from './sim/step.js';
 import { triggerAccident } from './sim/actions.js';
 import { pickDanceMove, updateDance } from './sim/dance.js';
+import { updateIdle } from './sim/idle.js';
 import { updateParticles } from './sim/particles.js';
 import { canvasContainer } from './render/canvas.js';
 import { renderCanvas } from './render/scene.js';
-import { waterState, playWater, stopWater, stopAllWater, updateBubbles, setDrainStrength, updateSlosh, updateCreak, updateSqueezeCreak, updateGurgle, updateContractionGurgle, playHeartbeat, playPoke, playSqueak, playStretch, playSnapback, playBoing, playDanceSlosh, playSquirt, playTwang, playSigh, playSpikeAlarm, playWin, playLose, playMinigameSignature } from './audio/engine.js';
+import { waterState, soundBuses, playWater, stopWater, stopAllWater, updateBubbles, setDrainStrength, updateSlosh, updateCreak, updateSqueezeCreak, updateGurgle, updateContractionGurgle, playHeartbeat, playPoke, playSqueak, playStretch, playSnapback, playBoing, playDanceSlosh, playSquirt, playTwang, playSigh, playSpikeAlarm, playWin, playLose, playMinigameSignature } from './audio/engine.js';
 import { vibe } from './audio/haptics.js';
 import { speak, speakDirect, updateSpeech, getPrioritySpeechUntil, setPrioritySpeechUntil } from './audio/speech.js';
 import { startMinigame, endMinigame, updateMinigame } from './minigames/index.js';
@@ -110,6 +111,7 @@ function gameLoop(now) {
   updateGurgle(dt, st.pendingFluid > 0);
   updateContractionGurgle(st.contraction, st.contractionPhase);
   updateDance(now / 1000, dt, st.volume / 100);
+  updateIdle(dt);
   updateParticles(dt);
   renderCanvas(now / 1000, st.volume / 100);
 }
@@ -120,7 +122,7 @@ requestAnimationFrame(gameLoop);
 // with the legacy page's globals. Only present when Vite runs in test mode.
 if (import.meta.env.MODE === 'test') {
   Object.assign(window, {
-    st, canvasContainer, bladderGeom, waterState, updateClenchUI, voiceLines, triggerAccident, speakDirect,
+    st, canvasContainer, bladderGeom, waterState, soundBuses, updateClenchUI, voiceLines, triggerAccident, speakDirect,
     startMinigame, endMinigame, bubbleEl, minigameLines, mgPanel, btnRow, mgBtnMash, mgBreatheArea, mgLeaksArea,
     subtitle, DANCE_MOVES, pickDanceMove, showMgPanel, minigameIds, onSimEvent: on, offSimEvent: off, TUNING, swipeCardTexts,
     startStory, exitStory, storyView, isStoryActive, parseStory, hideBubble,

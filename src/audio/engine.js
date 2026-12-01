@@ -17,6 +17,9 @@ let squeakSynth, creakSynth, boingSynth, gurgleSynth, sighSynth, sighFilter, bab
 let creakAt = 0, gurgleTimer = 0;
 let gulpSynth, slurpSynth, slurpFilter, fizzSynth;
 let squirtSynth, squirtFilter, twangSynth;
+let surgeSynth, surgeFilter;
+let sfxBus, waterBus;                     // per-channel volume buses, created in initAudio()
+export const soundBuses = { sfx: null, water: null }; // exposed so tests can read the channel gains
 let squeezeCreakAt = 0;
 let sigToneSynth, sigNoiseSynth, sigNoiseFilter;
 
@@ -58,77 +61,90 @@ export async function startAudio() {
 }
 
 function initAudio() {
+  // Per-channel volume buses (Settings has a slider each): sound effects and the sustained water sounds.
+  // The spoken voice is the browser's speechSynthesis, so its loudness lives in audio/speech.js instead.
+  sfxBus = new Tone.Gain(1).toDestination(); waterBus = new Tone.Gain(1).toDestination();
+  soundBuses.sfx = sfxBus; soundBuses.water = waterBus;
+
   // Drain sound (voiding / accidents / unlocking): deep brown noise
   waterSynth = new Tone.NoiseSynth({ noise: { type: "brown" }, envelope: { attack: 0.1, decay: 0.1, sustain: 1, release: 0.3 } });
-  waterFilter = new Tone.Filter({ frequency: 600, type: "lowpass", rolloff: -24 }).toDestination();
+  waterFilter = new Tone.Filter({ frequency: 600, type: "lowpass", rolloff: -24 }).connect(waterBus);
   waterLfo = new Tone.LFO(20, 200, 800).start(); waterLfo.connect(waterFilter.frequency); waterSynth.connect(waterFilter);
   // Fill sound (speed up / drinking): brighter pink noise, on its own synth so it never cuts off the drain sound
   fillSynth = new Tone.NoiseSynth({ noise: { type: "pink" }, envelope: { attack: 0.1, decay: 0.1, sustain: 1, release: 0.3 } });
-  fillFilter = new Tone.Filter({ frequency: 800, type: "lowpass", rolloff: -24 }).toDestination();
+  fillFilter = new Tone.Filter({ frequency: 800, type: "lowpass", rolloff: -24 }).connect(waterBus);
   fillLfo = new Tone.LFO(12, 400, 1200).start(); fillLfo.connect(fillFilter.frequency); fillSynth.connect(fillFilter);
 
-  bubbleSynth = new Tone.Synth({ oscillator: { type: "sine" }, envelope: { attack: 0.005, decay: 0.1, sustain: 0, release: 0.1 } }).toDestination();
+  bubbleSynth = new Tone.Synth({ oscillator: { type: "sine" }, envelope: { attack: 0.005, decay: 0.1, sustain: 0, release: 0.1 } }).connect(waterBus);
   bubbleSynth.volume.value = -6;
 
-  heartBeat = new Tone.MembraneSynth({ pitchDecay: 0.05, octaves: 4, envelope: { attack: 0.001, decay: 0.4, sustain: 0.01, release: 1.4 } }).toDestination(); heartBeat.volume.value = -3;
-  snapSynth = new Tone.PolySynth(Tone.Synth, { oscillator: { type: "triangle" }, envelope: { attack: 0.01, decay: 0.1, sustain: 0.1, release: 0.1 } }).toDestination(); snapSynth.volume.value = -10;
-  pokeSynth = new Tone.MembraneSynth({ pitchDecay: 0.1, octaves: 2, envelope: { attack: 0.005, decay: 0.2, sustain: 0, release: 0.1 } }).toDestination(); pokeSynth.volume.value = -8;
-  stretchSynth = new Tone.Synth({ oscillator: { type: "sawtooth" }, envelope: { attack: 0.1, decay: 0.2, sustain: 0, release: 0.1 } }).toDestination(); stretchSynth.volume.value = -15;
-  snapbackSynth = new Tone.MembraneSynth({ pitchDecay: 0.2, octaves: 4, envelope: { attack: 0.001, decay: 0.3, sustain: 0, release: 0.2 } }).toDestination(); snapbackSynth.volume.value = -4;
+  heartBeat = new Tone.MembraneSynth({ pitchDecay: 0.05, octaves: 4, envelope: { attack: 0.001, decay: 0.4, sustain: 0.01, release: 1.4 } }).connect(sfxBus); heartBeat.volume.value = -3;
+  snapSynth = new Tone.PolySynth(Tone.Synth, { oscillator: { type: "triangle" }, envelope: { attack: 0.01, decay: 0.1, sustain: 0.1, release: 0.1 } }).connect(sfxBus); snapSynth.volume.value = -10;
+  pokeSynth = new Tone.MembraneSynth({ pitchDecay: 0.1, octaves: 2, envelope: { attack: 0.005, decay: 0.2, sustain: 0, release: 0.1 } }).connect(sfxBus); pokeSynth.volume.value = -8;
+  stretchSynth = new Tone.Synth({ oscillator: { type: "sawtooth" }, envelope: { attack: 0.1, decay: 0.2, sustain: 0, release: 0.1 } }).connect(sfxBus); stretchSynth.volume.value = -15;
+  snapbackSynth = new Tone.MembraneSynth({ pitchDecay: 0.2, octaves: 4, envelope: { attack: 0.001, decay: 0.3, sustain: 0, release: 0.2 } }).connect(sfxBus); snapbackSynth.volume.value = -4;
 
   // Slosh: a low sine that drops in pitch (the "glug") plus a short burst of muffled noise (the splash).
   // Placeholders made by code; a recorded clip can replace either without touching updateSlosh().
-  glugSynth = named('glug', new Tone.MembraneSynth({ pitchDecay: 0.09, octaves: 1.2, oscillator: { type: "sine" }, envelope: { attack: 0.004, decay: 0.16, sustain: 0, release: 0.05 } })).toDestination(); glugSynth.volume.value = -8;
+  glugSynth = named('glug', new Tone.MembraneSynth({ pitchDecay: 0.09, octaves: 1.2, oscillator: { type: "sine" }, envelope: { attack: 0.004, decay: 0.16, sustain: 0, release: 0.05 } })).connect(sfxBus); glugSynth.volume.value = -8;
   splashSynth = named('splash', new Tone.NoiseSynth({ noise: { type: "brown" }, envelope: { attack: 0.02, decay: 0.2, sustain: 0, release: 0.05 } }));
-  splashFilter = new Tone.Filter({ frequency: 800, type: "lowpass", rolloff: -24 }).toDestination(); splashSynth.connect(splashFilter); splashSynth.volume.value = -6;
-  plipSynth = named('plip', new Tone.Synth({ oscillator: { type: "sine" }, envelope: { attack: 0.002, decay: 0.06, sustain: 0, release: 0.03 } })).toDestination(); plipSynth.volume.value = -5;
+  splashFilter = new Tone.Filter({ frequency: 800, type: "lowpass", rolloff: -24 }).connect(sfxBus); splashSynth.connect(splashFilter); splashSynth.volume.value = -6;
+  plipSynth = named('plip', new Tone.Synth({ oscillator: { type: "sine" }, envelope: { attack: 0.002, decay: 0.06, sustain: 0, release: 0.03 } })).connect(sfxBus); plipSynth.volume.value = -5;
   swishSynth = named('swish', new Tone.NoiseSynth({ noise: { type: "pink" }, envelope: { attack: 0.07, decay: 0.18, sustain: 0, release: 0.05 } }));
-  swishFilter = new Tone.Filter({ frequency: 600, type: "bandpass", Q: 1.2 }).toDestination(); swishSynth.connect(swishFilter); swishSynth.volume.value = 9;
+  swishFilter = new Tone.Filter({ frequency: 600, type: "bandpass", Q: 1.2 }).connect(sfxBus); swishSynth.connect(swishFilter); swishSynth.volume.value = 9;
 
   // Minigame cues: one small synth plays every short tune (see jingle()); the losing "womp-womp" slides in pitch
-  jingleSynth = new Tone.PolySynth(Tone.Synth, { oscillator: { type: "triangle" }, envelope: { attack: 0.005, decay: 0.12, sustain: 0.15, release: 0.15 } }).toDestination(); jingleSynth.volume.value = -12;
+  jingleSynth = new Tone.PolySynth(Tone.Synth, { oscillator: { type: "triangle" }, envelope: { attack: 0.005, decay: 0.12, sustain: 0.15, release: 0.15 } }).connect(sfxBus); jingleSynth.volume.value = -12;
   wompSynth = named('lose', new Tone.Synth({ oscillator: { type: "sawtooth" }, envelope: { attack: 0.02, decay: 0.1, sustain: 0.8, release: 0.12 } }));
-  wompSynth.connect(new Tone.Filter({ frequency: 700, type: "lowpass", rolloff: -24 }).toDestination()); wompSynth.volume.value = -9;
+  wompSynth.connect(new Tone.Filter({ frequency: 700, type: "lowpass", rolloff: -24 }).connect(sfxBus)); wompSynth.volume.value = -9;
 
   // The bladder as a character: rubbery and a bit silly. All quiet, because they play often.
-  squeakSynth = named('squeak', new Tone.Synth({ oscillator: { type: "sine" }, envelope: { attack: 0.005, decay: 0.08, sustain: 0, release: 0.05 } })).toDestination(); squeakSynth.volume.value = -14;
+  squeakSynth = named('squeak', new Tone.Synth({ oscillator: { type: "sine" }, envelope: { attack: 0.005, decay: 0.08, sustain: 0, release: 0.05 } })).connect(sfxBus); squeakSynth.volume.value = -14;
   creakSynth = named('creak', new Tone.Synth({ oscillator: { type: "sawtooth" }, envelope: { attack: 0.002, decay: 0.035, sustain: 0, release: 0.02 } }));
-  creakSynth.connect(new Tone.Filter({ frequency: 500, type: "bandpass", Q: 1.5 }).toDestination()); creakSynth.volume.value = 0;
-  boingSynth = named('boing', new Tone.Synth({ oscillator: { type: "sine" }, envelope: { attack: 0.005, decay: 0.2, sustain: 0, release: 0.05 } })).toDestination(); boingSynth.volume.value = -18;
-  gurgleSynth = named('gurgle', new Tone.MembraneSynth({ pitchDecay: 0.06, octaves: 2, oscillator: { type: "sine" }, envelope: { attack: 0.005, decay: 0.1, sustain: 0, release: 0.05 } })).toDestination(); gurgleSynth.volume.value = -14;
+  creakSynth.connect(new Tone.Filter({ frequency: 500, type: "bandpass", Q: 1.5 }).connect(sfxBus)); creakSynth.volume.value = 0;
+  boingSynth = named('boing', new Tone.Synth({ oscillator: { type: "sine" }, envelope: { attack: 0.005, decay: 0.2, sustain: 0, release: 0.05 } })).connect(sfxBus); boingSynth.volume.value = -18;
+  gurgleSynth = named('gurgle', new Tone.MembraneSynth({ pitchDecay: 0.06, octaves: 2, oscillator: { type: "sine" }, envelope: { attack: 0.005, decay: 0.1, sustain: 0, release: 0.05 } })).connect(sfxBus); gurgleSynth.volume.value = -14;
   sighSynth = named('sigh', new Tone.NoiseSynth({ noise: { type: "pink" }, envelope: { attack: 0.15, decay: 0.7, sustain: 0, release: 0.1 } }));
-  sighFilter = new Tone.Filter({ frequency: 1000, type: "bandpass", Q: 0.8 }).toDestination(); sighSynth.connect(sighFilter); sighSynth.volume.value = 2;
+  sighFilter = new Tone.Filter({ frequency: 1000, type: "bandpass", Q: 0.8 }).connect(sfxBus); sighSynth.connect(sighFilter); sighSynth.volume.value = 2;
   babbleSynth = named('babble', new Tone.Synth({ oscillator: { type: "square" }, envelope: { attack: 0.005, decay: 0.05, sustain: 0, release: 0.02 } }));
-  babbleSynth.connect(new Tone.Filter({ frequency: 1400, type: "lowpass" }).toDestination()); babbleSynth.volume.value = -20;
+  babbleSynth.connect(new Tone.Filter({ frequency: 1400, type: "lowpass" }).connect(sfxBus)); babbleSynth.volume.value = -20;
 
   // Drinking: gulps for every drink, a slurp before a hot one, a fizz after a fizzy one (see playGulp())
-  gulpSynth = named('gulp', new Tone.MembraneSynth({ pitchDecay: 0.12, octaves: 1.6, oscillator: { type: "sine" }, envelope: { attack: 0.005, decay: 0.14, sustain: 0, release: 0.05 } })).toDestination(); gulpSynth.volume.value = -10;
+  gulpSynth = named('gulp', new Tone.MembraneSynth({ pitchDecay: 0.12, octaves: 1.6, oscillator: { type: "sine" }, envelope: { attack: 0.005, decay: 0.14, sustain: 0, release: 0.05 } })).connect(sfxBus); gulpSynth.volume.value = -10;
   slurpSynth = named('slurp', new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.12, decay: 0.2, sustain: 0, release: 0.05 } }));
-  slurpFilter = new Tone.Filter({ frequency: 700, type: "bandpass", Q: 3 }).toDestination(); slurpSynth.connect(slurpFilter); slurpSynth.volume.value = -6;
+  slurpFilter = new Tone.Filter({ frequency: 700, type: "bandpass", Q: 3 }).connect(sfxBus); slurpSynth.connect(slurpFilter); slurpSynth.volume.value = -6;
   fizzSynth = named('fizz', new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.05, decay: 0.9, sustain: 0, release: 0.1 } }));
-  fizzSynth.connect(new Tone.Filter({ frequency: 4500, type: "highpass" }).toDestination()); fizzSynth.volume.value = -22;
+  fizzSynth.connect(new Tone.Filter({ frequency: 4500, type: "highpass" }).connect(sfxBus)); fizzSynth.volume.value = -22;
 
   // Squeeze: a squirt each time liquid is forced out, a twang when the band is let go (the creak is creakSynth)
   squirtSynth = named('squirt', new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.005, decay: 0.09, sustain: 0, release: 0.03 } }));
-  squirtFilter = new Tone.Filter({ frequency: 2200, type: "bandpass", Q: 2.5 }).toDestination(); squirtSynth.connect(squirtFilter); squirtSynth.volume.value = 2;
-  twangSynth = named('twang', new Tone.Synth({ oscillator: { type: "triangle" }, envelope: { attack: 0.003, decay: 0.35, sustain: 0, release: 0.1 } })).toDestination(); twangSynth.volume.value = -10;
+  squirtFilter = new Tone.Filter({ frequency: 2200, type: "bandpass", Q: 2.5 }).connect(sfxBus); squirtSynth.connect(squirtFilter); squirtSynth.volume.value = 2;
+  twangSynth = named('twang', new Tone.Synth({ oscillator: { type: "triangle" }, envelope: { attack: 0.003, decay: 0.35, sustain: 0, release: 0.1 } })).connect(sfxBus); twangSynth.volume.value = -10;
+
+  // Minigame contraction: its own gurgle voice, apart from the tummy's bubbles — one wet "glorp" plunging
+  // in pitch through a lowpass each time a contraction wave presses the liquid toward the outlet (see playSurge)
+  surgeSynth = named('surge', new Tone.Synth({ oscillator: { type: "triangle" }, envelope: { attack: 0.008, decay: 0.24, sustain: 0, release: 0.06 } }));
+  surgeFilter = new Tone.Filter({ frequency: 500, type: "lowpass", rolloff: -24 }).connect(sfxBus);
+  surgeSynth.connect(surgeFilter); surgeSynth.volume.value = -8;
 
   // Minigame signatures (config/minigame_sounds.js): a soft synth for tunes, filtered noise for hisses and clicks
-  sigToneSynth = new Tone.PolySynth(Tone.Synth, { oscillator: { type: "triangle" }, envelope: { attack: 0.005, decay: 0.1, sustain: 0.1, release: 0.1 } }).toDestination(); sigToneSynth.volume.value = -10;
+  sigToneSynth = new Tone.PolySynth(Tone.Synth, { oscillator: { type: "triangle" }, envelope: { attack: 0.005, decay: 0.1, sustain: 0.1, release: 0.1 } }).connect(sfxBus); sigToneSynth.volume.value = -10;
   sigNoiseSynth = new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.02, decay: 0.1, sustain: 0.6, release: 0.08 } });
-  sigNoiseFilter = new Tone.Filter({ frequency: 1000, type: "bandpass", Q: 1.5 }).toDestination(); sigNoiseSynth.connect(sigNoiseFilter); sigNoiseSynth.volume.value = -4;
+  sigNoiseFilter = new Tone.Filter({ frequency: 1000, type: "bandpass", Q: 1.5 }).connect(sfxBus); sigNoiseSynth.connect(sigNoiseFilter); sigNoiseSynth.volume.value = -4;
 
   audioCtxReady = true;
-  setSoundVolume(settings.sound);
+  applySoundVolumes();
 }
 
-// Master volume for every sound effect, in percent: 0 mutes, 100 is full loudness.
-// Squared, because the ear hears loudness in ratios: a plain percentage would do nearly nothing above 50.
-export function setSoundVolume(percent) {
+// The sound-effect and water channel volumes (settings.soundSfx / soundWater, in percent): 0 mutes, 100 is
+// full loudness. Squared, because the ear hears loudness in ratios: a plain percentage would do nearly nothing
+// above 50. The voice channel is the browser's speechSynthesis — its loudness is applied in audio/speech.js.
+export function applySoundVolumes() {
   if (!audioCtxReady) return; // applied by initAudio() once the first tap has unlocked audio
-  const out = Tone.getDestination();
-  out.mute = percent <= 0;
-  if (percent > 0) out.volume.value = Tone.gainToDb((percent / 100) ** 2);
+  sfxBus.gain.value = (settings.soundSfx / 100) ** 2;
+  waterBus.gain.value = (settings.soundWater / 100) ** 2;
+  // the spoken voice does not pass through Tone, so only the two Tone channels decide the master mute
+  Tone.getDestination().mute = settings.soundSfx <= 0 && settings.soundWater <= 0;
 }
 
 export function playWater(filling) {
@@ -297,32 +313,47 @@ export function updateGurgle(dt, digesting) {
   if (gurgleTimer > 0) return;
   gurgleTimer = TUNING.gurgleEveryMin + Math.random() * TUNING.gurgleEverySpread;
   if (!audioCtxReady || waterState.fill) return;
-  gurgleSynth.label = 'gurgle'; // for the test mock, as in named(): this synth voices two kinds of gurgle
+  gurgleSynth.label = 'gurgle'; // for the test mock, as in named()
   const t = startTime(gurgleSynth, 0.22);
   for (let i = 0; i < 3; i++) gurgleSynth.triggerAttackRelease(70 + Math.random() * 70, 0.08, t + i * 0.11);
 }
-// A minigame's contraction waves: each wave squeezing down the bladder gets a wet two-note "gloop" that falls
-// in pitch, like liquid being pressed toward the outlet (an urge cue). Driven from the game loop with the wave
-// phase (st.contractionPhase), so the gloop comes faster as the waves speed up toward the end. Silent while
-// water is already running (a drink, a void, sneak-a-pee): it would only muddy the louder sound.
+// A minigame's contraction waves get their own gurgle, distinct from the tummy's bubbles: a single wet "glorp"
+// whose note plunges down through a lowpass, like liquid being pressed toward the outlet (an urge cue). Driven
+// from the game loop with the wave phase (st.contractionPhase), so the glorps come faster as the waves speed up
+// toward the end. Silent while water is already running (a drink, a void, sneak-a-pee): it would only muddy the
+// louder sound. playSurge() alone is the dev panel's preview button.
 let contractionWaveLast = 0;
+export function playSurge(contraction = 1) {
+  if (!audioCtxReady) return;
+  const loud = TUNING.contractionSoundLoudness * contraction;
+  const top = 170 + Math.random() * 60;
+  const t = startTime(surgeSynth, 0.3);
+  surgeFilter.frequency.setValueAtTime(800, t); surgeFilter.frequency.rampTo(260, 0.26, t);
+  surgeSynth.triggerAttackRelease(top, 0.28, t, loud);
+  surgeSynth.frequency.rampTo(top * 0.4, 0.26, t);
+}
 export function updateContractionGurgle(contraction, phase) {
   const wave = Math.floor(phase);
   if (wave === contractionWaveLast) return;
   contractionWaveLast = wave;
-  if (!audioCtxReady || contraction < TUNING.contractionSoundMin || waterState.fill || waterState.drain) return;
-  gurgleSynth.label = 'surge'; // for the test mock, as in named()
-  const loud = TUNING.contractionSoundLoudness * contraction;
-  const t = startTime(gurgleSynth, 0.2);
-  gurgleSynth.triggerAttackRelease(120 + Math.random() * 25, 0.09, t, loud);
-  gurgleSynth.triggerAttackRelease(80 + Math.random() * 15, 0.1, t + 0.13, loud);
+  if (contraction < TUNING.contractionSoundMin || waterState.fill || waterState.drain) return;
+  playSurge(contraction);
 }
 // Relief after a void: a breath out, sinking in tone
 export function playSigh() {
   if (!audioCtxReady) return;
+  sighSynth.label = 'sigh'; // for the test mock, as in named(): this synth voices the sigh and the phew
   const t = startTime(sighSynth);
   sighFilter.frequency.setValueAtTime(1000, t); sighFilter.frequency.rampTo(380, 0.8, t);
   sighSynth.triggerAttackRelease(0.85, t);
+}
+// A minigame barely won: a short relieved "phew", higher and quicker than the void's sigh
+export function playPhew() {
+  if (!audioCtxReady) return;
+  sighSynth.label = 'phew'; // for the test mock, as in named()
+  const t = startTime(sighSynth, 0.4);
+  sighFilter.frequency.setValueAtTime(1300, t); sighFilter.frequency.rampTo(500, 0.4, t);
+  sighSynth.triggerAttackRelease(0.45, t, 0.8);
 }
 // Stands in for the spoken voice when it is switched off: a blip per few letters, pitched at random
 export function playBabble(text) {

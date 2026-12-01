@@ -11,7 +11,7 @@ import { st } from '../sim/state.js';
 import { emit, on } from '../sim/events.js';
 import { setMood } from '../sim/actions.js';
 import { vibe } from '../audio/haptics.js';
-import { playTick } from '../audio/engine.js';
+import { playTick, playPhew } from '../audio/engine.js';
 import { speak, speakLine } from '../audio/speech.js';
 import { showBubble, hideBubble } from '../ui/bubble.js';
 import { mgTimerBar, showMgPanel } from './panel.js';
@@ -111,7 +111,7 @@ export function startMinigame(request = {}) {
   showBubble(prompt, Infinity, true);   // pinned until the minigame ends
   speakLine(prompt, true);
   vibe([100, 50, 100]);
-  st.faceState = { e: 'wide_shake', m: 'zigzag' }; st.faceTimer = st.minigame.duration;
+  st.faceState = { e: 'shut_tight', m: 'zigzag' }; st.faceTimer = st.minigame.duration; // eyes shut for the whole game (sim/step.js keeps them shut)
   emit('minigameStarted', { id, difficulty: config.difficulty });
   return true;
 }
@@ -128,7 +128,12 @@ export function endMinigame(success, cancelled = false, quality, noise) {
     if (success) {
       if (!info?.practice) st.stamina = Math.min(100, st.stamina + TUNING.minigameWinStamina);
       st.faceState = { e: 'happy_closed', m: 'wavy' }; st.faceTimer = 3.0; setMood('smug', false);
-      speak('success_hold', true); vibe([50, 50]);
+      // A narrow win — the clock nearly ran out, or only just enough quality — gets a relieved "phew"
+      // and a close-call line instead of the usual proud one (timer <= 0 is a time-up verdict, not a photo finish)
+      const nearMiss = (st.minigame.timer > 0 && st.minigame.timer < TUNING.nearMissTimeLeft)
+        || (quality !== undefined && quality < TUNING.nearMissQuality);
+      if (nearMiss) playPhew();
+      speak(nearMiss ? 'close_call' : 'success_hold', true); vibe([50, 50]);
     } else {
       if (!info?.practice) st.stamina = Math.max(0, st.stamina - (info?.failStamina ?? TUNING.minigameFailStamina));
       st.faceState = { e: 'shut_tight', m: 'zigzag' }; st.faceTimer = 2.0; setMood('sulky', false);

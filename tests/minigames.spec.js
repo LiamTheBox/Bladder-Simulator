@@ -42,6 +42,18 @@ test('every minigame lasts 10 seconds at any difficulty', async ({ browser }) =>
   await context.close();
 });
 
+test('the bladder keeps its eyes shut through a minigame', async ({ browser }) => {
+  const { context, ev, wait, errors } = await started(browser);
+  await ev("startMinigame({ id: 'mash', duration: 30 })");
+  expect(await ev('st.faceState.e'), 'shut from the start').toBe('shut_tight');
+  await ev('st.faceTimer=0'); await wait(150); // force the face rules to re-run mid-game (a mood fading, ...)
+  expect(await ev('st.faceState.e'), 'still shut when the face is re-evaluated mid-game').toBe('shut_tight');
+  expect(await ev('st.faceState.m')).toBe('zigzag');
+  await ev('endMinigame(false, true)');
+  expect(errors).toEqual([]);
+  await context.close();
+});
+
 test('mash: win by tapping, lose by timeout', async ({ browser }) => {
   const { context, pg, ev, wait, errors } = await started(browser);
   expect(await ev("startMinigame({ id: 'mash', difficulty: 3 })")).toBe(true);

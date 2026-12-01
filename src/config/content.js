@@ -32,6 +32,7 @@ export const voiceLines = {
   squeeze: ["Agh! Don't squeeze!", "Too much pressure!"],
   accident: ["Oh no! I lost control!", "I couldn't hold it!", "I'm having an accident!", "No no no, it's leaking!"],
   success_hold: ["Phew, fought that urge off.", "I can keep holding it.", "Stay strong, seal!"],
+  close_call: ["That was WAY too close!", "I almost lost it right there!", "By a hair! Don't do that to me!"],
   fail: ["Ahh, I slipped a little!", "I can't focus!", "Ow, I lost my grip!"],
   gave_in: ["...Don't look at me like that.", "We agreed never to speak of this.", "That was not my finest hour.", "I'm blushing. Can bladders blush? I'm blushing."]
 };

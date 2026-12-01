@@ -15,10 +15,15 @@ function mk(name) {
 
 export const start = async () => {};
 export const Transport = { start() {} };
-// The master output: tests read the volume setting's effect from window.__toneOut
+// The master output: tests read the mute flag from window.__toneOut; the channel volumes live on the Gain
+// buses the engine exports as soundBuses (exposed on window in test mode)
 const Destination = window.__toneOut = { volume: { value: 0 }, mute: false };
 export const getDestination = () => Destination;
 export const gainToDb = (gain) => 20 * Math.log10(gain);
+export class Gain {
+  constructor(value = 1) { this.gain = { value }; }
+  connect() { return this; } toDestination() { return this; }
+}
 export const now = () => performance.now() / 1000;
 export const Filter = mk('Filter');
 export const LFO = mk('LFO');

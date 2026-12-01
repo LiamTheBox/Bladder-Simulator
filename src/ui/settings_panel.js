@@ -6,7 +6,8 @@ import { minigameIds } from '../minigames/registry.js';
 import { TUNING } from '../config/tuning.js';
 import { startMinigame } from '../minigames/index.js';
 import { resetGame } from './reset.js';
-import { setSoundVolume, playPoke } from '../audio/engine.js';
+import { applySoundVolumes, playPoke, playWater, stopWater } from '../audio/engine.js';
+import { speakDirect } from '../audio/speech.js';
 
 /* --- 18+ gate: shown until confirmed, and again whenever the answer could not be remembered --- */
 const gate = document.getElementById('age-gate');
@@ -42,10 +43,16 @@ function slider(labelText, id, value, onInput, onRelease) {
 }
 
 document.getElementById('settings-comfort').append(
-  // letting go of the slider plays one sound, so the new loudness can be heard right away
-  slider('Sound effects volume', 'sound-volume', settings.sound, (v) => {
-    settings.sound = v; saveSettings(); setSoundVolume(v);
+  // letting go of a slider plays a sample of its channel, so the new loudness can be heard right away
+  slider('Sound effects', 'sound-sfx', settings.soundSfx, (v) => {
+    settings.soundSfx = v; saveSettings(); applySoundVolumes();
   }, playPoke),
+  slider('Spoken voice', 'sound-voice', settings.soundVoice, (v) => {
+    settings.soundVoice = v; saveSettings(); // applied to the next spoken line (audio/speech.js)
+  }, () => { if (settings.voice && window.speechSynthesis) speakDirect('Testing... phew, that tickles.'); }),
+  slider('Water sounds', 'sound-water', settings.soundWater, (v) => {
+    settings.soundWater = v; saveSettings(); applySoundVolumes();
+  }, () => { playWater(true); setTimeout(() => stopWater(true), 500); }),
   checkbox('Speak the bladder\'s lines aloud', settings.voice, (on) => {
     settings.voice = on; saveSettings();
     if (!on && window.speechSynthesis) window.speechSynthesis.cancel();

@@ -1,5 +1,6 @@
 import { st } from '../sim/state.js';
-import { contractionPull } from '../sim/geometry.js';
+import { TUNING } from '../config/tuning.js';
+import { contractionPull, contractionGape } from '../sim/geometry.js';
 
 export function drawPottyDanceLegs(ctx, cx, cy, baseR, t = 0) {
   ctx.save();
@@ -29,11 +30,24 @@ export function drawPottyDanceLegs(ctx, cx, cy, baseR, t = 0) {
   if (st.legs.xl > 0) { drawTubeLeg(st.legs.ar, st.legs.xr, st.legs.br); drawTubeLeg(st.legs.al, st.legs.xl, st.legs.bl); }
   else { drawTubeLeg(st.legs.al, st.legs.xl, st.legs.bl); drawTubeLeg(st.legs.ar, st.legs.xr, st.legs.br); }
 
-  // The sphincter shows when it is open, and smaller when a hard squeeze is forcing liquid past it
-  if (!isClosed || st.failureEvent || st.squeeze.forcing) {
-     const open = (!isClosed || st.failureEvent) ? 1 : 0.6;
-     ctx.beginPath(); ctx.ellipse(cx, sy + 5, baseR * 0.15 * open, baseR * 0.08 * open, 0, 0, Math.PI*2);
-     ctx.fillStyle = '#4c0519'; ctx.fill();
+  // The sphincter shows when it is open, and smaller when a hard squeeze is forcing liquid past it. During a
+  // minigame's contraction it flutters partway open, trembling, each time a wave reaches the exit — and rides
+  // the tip of the hanging bulb (render/bladder.js): the needy look of a bladder that can barely hold.
+  const flare = (isClosed && !st.failureEvent && st.volume > 0) ? contractionGape() : 0;
+  const gape = TUNING.contractionGapeMax * flare;
+  const tipY = sy + 5 + flare * TUNING.contractionBulbLen * baseR;
+  const open = (!isClosed || st.failureEvent) ? 1 : st.squeeze.forcing ? 0.6 : gape;
+  if (open > 0.02) {
+    const tremble = gape > 0 ? Math.sin(t * 30) * baseR * 0.01 * gape : 0;
+    ctx.beginPath(); ctx.ellipse(cx + tremble, tipY, baseR * 0.15 * open, baseR * 0.08 * open, 0, 0, Math.PI*2);
+    ctx.fillStyle = '#4c0519'; ctx.fill();
+    // At the peak of a flare a drop swells at the tip — and (just) does not fall
+    if (gape > TUNING.contractionGapeMax * 0.7) {
+      const k = (gape - TUNING.contractionGapeMax * 0.7) / (TUNING.contractionGapeMax * 0.3);
+      ctx.beginPath();
+      ctx.ellipse(cx, tipY + baseR * (0.05 + 0.05 * k), baseR * 0.025 * (0.6 + 0.4 * k), baseR * 0.045 * (0.6 + 0.6 * k), 0, 0, Math.PI*2);
+      ctx.fillStyle = `rgba(253, 224, 71, ${0.45 + 0.4 * k})`; ctx.fill();
+    }
   }
   ctx.restore();
 }

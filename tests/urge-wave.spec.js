@@ -120,16 +120,44 @@ test('during a minigame the bladder contracts in waves and relaxes back to its o
   const wMid = await measureWidth(0.45);
   expect(wMid.width, 'downward contraction wave squeezes the waist tighter as it passes the middle').toBeLessThan(wTop.width - 2);
 
-  // The straining wall shivers in ripples: same phase and contraction, only the wobble amplitude differs
+  // The straining wall shivers in ripples: same phase and contraction, only the wobble amplitude differs.
+  // The phase is chosen so the ripple's sine peaks at the sample point (th = pi/4), read from TUNING rather
+  // than hardcoded, so the test survives retuning of the wobble speed.
   const shiver = await ev(`import('/src/render/bladder.js').then(({ getPearPoints }) => {
-    const keepC = st.contraction, keepAmp = TUNING.contractionWobbleAmp;
-    st.contraction = 0.6; st.contractionPhase = 0.875;
+    const keepC = st.contraction, keepAmp = TUNING.contractionWobbleAmp, keepPhase = st.contractionPhase;
+    let phase = -0.375 / TUNING.contractionWobbleCycles;   // sin(th*lobes + phase*2pi*cycles) = 1 at th = pi/4
+    while (phase < 0) phase += 1 / TUNING.contractionWobbleCycles;
+    st.contraction = 0.6; st.contractionPhase = phase;
     const radiusAt = (amp) => { TUNING.contractionWobbleAmp = amp; const p = getPearPoints(0, 0, 100, 0, 0.7); return Math.hypot(p[8].x, p[8].y); };
     const shiverPx = radiusAt(keepAmp) - radiusAt(0);
-    TUNING.contractionWobbleAmp = keepAmp; st.contraction = keepC;
+    TUNING.contractionWobbleAmp = keepAmp; st.contraction = keepC; st.contractionPhase = keepPhase;
     return shiverPx;
   })`);
   expect(shiver, 'the straining wall shivers in ripples while contracting').toBeGreaterThan(0.8);
+
+  // The desperate look: the sphincter flutters partway open as a contraction wave reaches the exit
+  const gape = await ev(`import('/src/sim/geometry.js').then(({ contractionGape }) => {
+    const keepC = st.contraction, keepP = st.contractionPhase;
+    st.contraction = 1;
+    st.contractionPhase = 0.935; const atExit = contractionGape();  // the wave is at the outlet
+    st.contractionPhase = 0.45; const mid = contractionGape();      // the wave is halfway down
+    st.contraction = keepC; st.contractionPhase = keepP;
+    return { atExit, mid };
+  })`);
+  expect(gape.atExit, 'flares wide as the wave reaches the exit').toBeGreaterThan(0.9);
+  expect(gape.mid, 'and nearly shut while the wave is higher up').toBeLessThan(0.05);
+
+  // The outline follows: the bottom pinches into a neck and a bulb of liquid hangs past it at the flare's peak
+  const hang = await ev(`import('/src/render/bladder.js').then(({ getPearPoints }) => {
+    const keepC = st.contraction, keepP = st.contractionPhase, keepBulb = TUNING.contractionBulbLen;
+    st.contraction = 1; st.contractionPhase = 0.935;   // a wave at the outlet: the flare peaks
+    const tipWith = getPearPoints(0, 0, 100, 0, 0.7)[16].y;
+    TUNING.contractionBulbLen = 0;
+    const tipWithout = getPearPoints(0, 0, 100, 0, 0.7)[16].y;
+    TUNING.contractionBulbLen = keepBulb; st.contraction = keepC; st.contractionPhase = keepP;
+    return tipWith - tipWithout;
+  })`);
+  expect(hang, 'a bulb of liquid hangs past the neck as the wave reaches the exit').toBeGreaterThan(15);
 
   await ev('endMinigame(true)');
   await wait(800);

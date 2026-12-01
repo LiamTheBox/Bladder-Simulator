@@ -22,6 +22,7 @@ export function speakLine(text, force = false) {
   if (synth && settings.voice) {
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.pitch = 1.2 + (st.volume / 100) * 0.3; utterance.rate = 1.0;
+    utterance.volume = (settings.soundVoice / 100) ** 2; // the Settings voice channel (0..1)
     utterance.onend = () => { st.voiceCooldown = TUNING.voiceCooldownAfterEndSec; };
     if (force) { synth.cancel(); prioritySpeechUntil = performance.now() + TUNING.prioritySpeechMs; }
     synth.speak(utterance);
@@ -45,6 +46,7 @@ export function speakDirect(text) {
   synth.cancel();
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.pitch = 1.2; utterance.rate = 1.0;
+  utterance.volume = (settings.soundVoice / 100) ** 2; // the Settings voice channel (0..1)
   synth.speak(utterance);
 }
 

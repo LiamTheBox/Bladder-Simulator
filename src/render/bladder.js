@@ -1,7 +1,7 @@
 // The bladder's outline: a pear that bulges with fill, squeeze, stretch, tilt, slosh and pokes.
 import { st } from '../sim/state.js';
 import { TUNING } from '../config/tuning.js';
-import { tautness, contractionPull } from '../sim/geometry.js';
+import { tautness, contractionPull, contractionGape } from '../sim/geometry.js';
 
 export function drawSmoothPath(ctx, points) {
   ctx.beginPath();
@@ -48,6 +48,19 @@ export function getPearPoints(cx, cy, baseR, t, fillPerc) {
     if (st.contraction > 0) {
       r += baseR * TUNING.contractionWobbleAmp * st.contraction
         * Math.sin(th * TUNING.contractionWobbleLobes + st.contractionPhase * Math.PI * 2 * TUNING.contractionWobbleCycles);
+    }
+
+    // "Wishing to void" (the owner's sketch): as a contraction wave reaches the outlet, the bottom pinches
+    // into a narrow neck with an elongated bulb of liquid hanging past it — fluid forcing its way toward the
+    // urethra. It swells and eases with each wave, fastest near the end; the shiver above makes it wobble too.
+    const flare = contractionGape();
+    if (flare > 0.02 && st.isClosed && !st.failureEvent) {
+      let bd = Math.abs(th - Math.PI / 2);
+      if (bd > Math.PI) bd = Math.PI * 2 - bd;
+      const bw = TUNING.contractionBulbWidth, nw = TUNING.contractionNeckWidth;
+      r += flare * baseR * TUNING.contractionBulbLen * Math.exp(-(bd * bd) / (2 * bw * bw));
+      const nd = bd - TUNING.contractionNeckAt;
+      r -= flare * baseR * TUNING.contractionNeckPinch * Math.exp(-(nd * nd) / (2 * nw * nw));
     }
 
     const stretch = Math.max(st.drag.dist, st.viscoelasticCreep * 3);

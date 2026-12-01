@@ -53,7 +53,10 @@ export function stepSim(dt, pointerCount) {
     st.faceTimer = (st.pokeTimer > 0 || st.drag.active) ? 0.4 : st.soothe.timer > 0 ? 2.0 : 5.0; // re-check quickly during pokes/stretches; keep soothing steady
     const tooFullToSmile = fill > MOOD_RULES.yieldAbove && st.isClosed;
     const mood = moodFace(fill);
-    if (mood) st.faceState = mood;
+    // Through a minigame the eyes stay shut, whatever else wants the face (a mood fading mid-game, a poke...):
+    // it is straining through the crisis. The verdict face at the end (minigames/index.js) opens them again.
+    if (st.minigame.active) st.faceState = { e: 'shut_tight', m: 'zigzag' };
+    else if (mood) st.faceState = mood;
     else if ((st.soothe.timer > 0 && !tooFullToSmile) || (!st.isClosed && fill > 0)) st.faceState = { e: 'happy_closed', m: 'smile' };
     else if (st.pokeTimer > 0) st.faceState = { e: 'wide_shake', m: 'zigzag' };
     else if (st.drag.active) st.faceState = { e: 'x_eyes', m: 'small_o' };

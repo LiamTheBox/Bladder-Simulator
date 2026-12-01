@@ -23,8 +23,11 @@ export function updateDance(t, dt, fill) {
       al += Math.sin(t * 15) * 0.1; ar -= Math.sin(t * 15) * 0.1;
       bl = Math.sin(t * 10) * 10 * k; br = Math.cos(t * 10) * 10 * k;
     }
-  } else if (fill > 0.5) {
-    const u = (fill - 0.5) * 2.0;
+  } else if (fill > 0.5 || st.dance.calm > 0) {
+    // st.dance.calm: idle life (sim/idle.js) keeps a calm move going on a nearly empty bladder; u stays 0 there,
+    // so only the gentlest moves (min <= 0) are picked and the amplitudes stay small
+    if (st.dance.calm > 0) st.dance.calm = Math.max(0, st.dance.calm - dt);
+    const u = Math.max(0, (fill - 0.5) * 2.0);
     st.dance.timer -= dt;
     if (st.dance.timer <= 0) {
       st.dance.id = pickDanceMove(u, st.dance.id);

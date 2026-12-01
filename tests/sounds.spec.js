@@ -9,36 +9,44 @@ const KEY = 'bladderSim.settings';
 async function start(pg) { await pg.mouse.click(195, 400); await pg.waitForTimeout(300); await pg.evaluate('st.pendingFluid=0; st.minigame.cooldown=999'); }
 async function openSettings(pg) { await pg.locator('#btn-settings').dispatchEvent('pointerdown'); }
 
-test('the volume slider sets the master volume, mutes at 0 and is remembered', async ({ browser }) => {
+test('three volume sliders set their channels, mute together at 0 and are remembered', async ({ browser }) => {
   const { context, pg, errors } = await openGame(browser, 390, 844);
   await start(pg);
-  expect(await pg.evaluate('window.__toneOut'), 'full loudness by default').toEqual({ volume: { value: 0 }, mute: false });
+  expect(await pg.evaluate('window.__toneOut'), 'nothing muted by default').toMatchObject({ mute: false });
 
   await openSettings(pg);
-  await expect(pg.locator('#sound-volume')).toHaveValue('100');
-  await pg.evaluate('window.__audio.length=0');
-  await pg.locator('#sound-volume').fill('50');
-  const half = await pg.evaluate('window.__toneOut');
-  expect(half.mute).toBe(false);
-  expect(half.volume.value, 'half way on the slider is a quarter of the gain').toBeCloseTo(-12.04, 1);
-  expect(await pg.evaluate('window.__audio'), 'a sample sound plays when the slider is let go').toContain('Membrane:ar');
-  expect(JSON.parse(await pg.evaluate(`localStorage.getItem('${KEY}')`))).toMatchObject({ sound: 50 });
+  for (const id of ['sound-sfx', 'sound-voice', 'sound-water']) await expect(pg.locator(`#${id}`)).toHaveValue('100');
 
-  await pg.locator('#sound-volume').fill('0');
-  expect((await pg.evaluate('window.__toneOut')).mute).toBe(true);
+  await pg.evaluate('window.__audio.length=0');
+  await pg.locator('#sound-sfx').fill('50');
+  expect(await pg.evaluate('window.soundBuses.sfx.gain.value'), 'half way on the slider is a quarter of the gain').toBeCloseTo(0.25, 5);
+  expect(await pg.evaluate('window.__audio'), 'a sample sound plays when the slider is let go').toContain('Membrane:ar');
+
+  await pg.locator('#sound-water').fill('0');
+  expect(await pg.evaluate('window.soundBuses.water.gain.value'), 'the water channel has its own gain').toBe(0);
+  expect(await pg.evaluate('window.__toneOut.mute'), 'effects still on: master stays unmuted').toBe(false);
+
+  await pg.locator('#sound-voice').fill('50');
+  expect(JSON.parse(await pg.evaluate(`localStorage.getItem('${KEY}')`))).toMatchObject({ soundSfx: 50, soundVoice: 50, soundWater: 0 });
+
+  await pg.locator('#sound-sfx').fill('0');
+  expect(await pg.evaluate('window.__toneOut.mute'), 'effects and water both at 0 mutes the master').toBe(true);
 
   await pg.reload(); await pg.waitForTimeout(300);
   await start(pg);
-  await expect(pg.locator('#sound-volume')).toHaveValue('0');
-  expect((await pg.evaluate('window.__toneOut')).mute, 'still muted after a reload').toBe(true);
   await openSettings(pg);
-  await pg.locator('#sound-volume').fill('100');
-  expect(await pg.evaluate('window.__toneOut')).toEqual({ volume: { value: 0 }, mute: false });
+  await expect(pg.locator('#sound-sfx')).toHaveValue('0');
+  await expect(pg.locator('#sound-voice')).toHaveValue('50');
+  await expect(pg.locator('#sound-water')).toHaveValue('0');
+  expect(await pg.evaluate('window.__toneOut.mute'), 'still muted after a reload').toBe(true);
+  await pg.locator('#sound-sfx').fill('100');
+  expect(await pg.evaluate('window.__toneOut.mute')).toBe(false);
+  expect(await pg.evaluate('window.soundBuses.sfx.gain.value')).toBe(1);
   expect(errors).toEqual([]);
   await context.close();
 });
 
-test('the volume slider works when storage is blocked or holds a bad value', async ({ browser }) => {
+test('the volume sliders work when storage is blocked or holds a bad value', async ({ browser }) => {
   for (const sabotage of [
     "Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked'); } });",
     `try { localStorage.setItem('${KEY}', '{"ageConfirmed": true, "sound": 250}'); } catch (e) {}`,
@@ -52,9 +60,9 @@ test('the volume slider works when storage is blocked or holds a bad value', asy
     if (await pg.locator('#age-gate').isVisible()) await pg.locator('#age-yes').click();
     await start(pg);
     await openSettings(pg);
-    await expect(pg.locator('#sound-volume'), sabotage).toHaveValue('100');
-    await pg.locator('#sound-volume').fill('0');
-    expect((await pg.evaluate('window.__toneOut')).mute, sabotage).toBe(true);
+    await expect(pg.locator('#sound-sfx'), sabotage).toHaveValue('100');
+    await pg.locator('#sound-sfx').fill('0');
+    expect(await pg.evaluate('window.soundBuses.sfx.gain.value'), sabotage).toBe(0);
     expect(errors, sabotage).toEqual([]);
     await context.close();
   }
@@ -155,12 +163,32 @@ test('contraction waves gurgle like liquid being pushed down while a minigame ru
   await pg.evaluate("window.__audio.length=0; startMinigame({ id: 'mash', duration: 30 }); st.contraction=1");
   await pg.waitForTimeout(2000);
   const surges = await heard('surge');
-  expect(surges, 'a wet two-note gurgle per wave squeezing down').toBeGreaterThanOrEqual(2);
-  expect(surges % 2, 'two notes each').toBe(0);
+  expect(surges, 'a wet glorp per wave squeezing down, on its own voice').toBeGreaterThanOrEqual(2);
+  expect(await pg.evaluate("window.__notes.filter((n) => n.sound === 'surge').length"), 'one plunging note per wave').toBe(surges);
+  expect(await pg.evaluate("window.__notes.filter((n) => n.sound === 'surge').every((n) => n.loud > 0 && n.loud <= TUNING.contractionSoundLoudness)"), 'loudness rides the contraction').toBe(true);
 
   await pg.evaluate('endMinigame(false, true); st.contraction=0; window.__audio.length=0');
   await pg.waitForTimeout(600);
   expect(await heard('surge'), 'a relaxed bladder makes no surge sound').toBe(0);
+  expect(errors).toEqual([]);
+  await context.close();
+});
+
+test('a minigame barely won gets a relieved phew, a comfortable win does not', async ({ browser }) => {
+  const { context, pg, errors } = await openGame(browser, 390, 844);
+  await start(pg);
+  const heard = async (name) => count(await pg.evaluate('window.__audio'), name);
+  await pg.evaluate('st.volume=75; st.isClosed=true; st.stamina=50; st.dev.holdStamina=true; st.minigame.cooldown=999');
+
+  // comfortable win: the clock nearly full, quality high
+  await pg.evaluate("startMinigame({ id: 'mash', difficulty: 1 }); window.__audio.length=0");
+  for (let n = 0; n < 9; n++) await pg.locator('#mg-btn-mash').dispatchEvent('pointerdown');
+  expect(await heard('phew'), 'a comfortable win does not phew').toBe(0);
+
+  // narrow win: scraped through with almost no time left (quality 0.09 < TUNING.nearMissQuality)
+  await pg.evaluate("startMinigame({ id: 'mash', difficulty: 1 }); st.minigame.timer=1; window.__audio.length=0");
+  for (let n = 0; n < 9; n++) await pg.locator('#mg-btn-mash').dispatchEvent('pointerdown');
+  expect(await heard('phew'), 'a narrow win gets the relieved phew').toBeGreaterThanOrEqual(1);
   expect(errors).toEqual([]);
   await context.close();
 });

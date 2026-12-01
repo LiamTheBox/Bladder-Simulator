@@ -88,7 +88,16 @@ export const TUNING = {
   contractionWaveHzEnd: 2.6,     // ...speeding up to this many as the countdown nears its end (phase: st.contractionPhase)
   contractionWobbleAmp: 0.02,    // drawing: the straining wall shivers in ripples this deep, in radii
   contractionWobbleLobes: 5,     // ripples around the wall; odd, so opposite sides move against each other
-  contractionWobbleCycles: 3,    // shiver cycles per contraction wave, so the shiver speeds up with the waves
+  contractionWobbleCycles: 4.5,  // shiver cycles per contraction wave, so the shiver speeds up with the waves
+  contractionGapeMax: 0.45,      // the sphincter flutters this far open (share of a full gape) as a wave reaches the exit
+  // The "wishing to void" bulge (the owner's sketch): as the contraction waves bear down, the bottom pinches
+  // into a narrow neck (~20% of the width) with an elongated bulb of liquid hanging past it — fluid forcing
+  // its way toward the outlet. It swells and eases with each wave (sim/geometry.js contractionGape).
+  contractionBulbLen: 0.3,       // how far the bulb hangs past the bottom at full flare, in radii
+  contractionBulbWidth: 0.13,    // angular width of the bulb (Gaussian sigma, radians)
+  contractionNeckPinch: 0.25,    // how deep the wall pinches in at the neck, in radii
+  contractionNeckAt: 0.24,       // where the neck sits: angular distance from the bottom centre (radians)
+  contractionNeckWidth: 0.07,    // angular width of the pinch (Gaussian sigma, radians)
   contractionSoundMin: 0.15,     // a contraction this tight starts to gurgle
   contractionSoundLoudness: 0.7, // loudness of the gurgle at full contraction
   contractionLevelRise: 0.18,    // drawing: liquid rises slightly as the contracting walls press inward
@@ -99,6 +108,8 @@ export const TUNING = {
   spikeAlarmLoudness: 0.1,       // the alarm at the start of a minigame, as a share of the other tunes' loudness
   minigameTickLastSec: 3,        // a tick sounds as each of the last whole seconds of a minigame goes by
   minigameDefaultDuration: 10.0, // for a game that does not say how long it takes (every game lasts 10 s)
+  // A narrow win (this little time left, or this poor a quality) gets a relieved "phew" and a close-call line
+  nearMissTimeLeft: 0.5, nearMissQuality: 0.2,
 
   // Per-game settings. The "...ByDifficulty" lists run from difficulty 1 to 5; the middle value (difficulty 3) is the prototype's.
   mash: { duration: 10.0, tapsByDifficulty: [9, 12, 15, 18, 22] },
@@ -230,6 +241,11 @@ export const TUNING = {
   // Soothe and poke
   sootheSpeakDist: 60, sootheHoldSec: 0.5,
   pokeMaxRub: 20, pokeSec: 1.0, pokeDecayRate: 1.5, pokeSlosh: 3.0,
+
+  // Idle life (sim/idle.js): below idleBelow fullness, with nothing else going on, a closed bladder amuses
+  // itself: a yawn, a small stretch, a calm dance move, or a fidgety wiggle
+  idleBelow: 0.3, idleEveryMin: 5, idleEverySpread: 7,
+  idleYawnSec: 1.4, idleStretchSec: 0.8, idleStretchCreep: 8, idleCalmDanceSec: 4, idleWiggleSlosh: 3,
 
   // A full bladder grows taut: from tautFrom % it is stiffer (smaller, quicker sloshes, less wobble), harder to stretch
   // and squeeze, and its skin thins. At 100% each of these reaches the share given here.

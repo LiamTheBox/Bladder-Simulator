@@ -9,7 +9,9 @@ export const settings = {
   difficulty: TUNING.simSpikeDifficulty,
   voice: true,                          // speak the bladder's lines aloud (subtitles always show)
   vibration: true,
-  sound: 100,                           // sound effects volume in percent; 0 is muted
+  soundSfx: 100,                        // sound effects volume in percent; 0 is muted
+  soundVoice: 100,                      // loudness of the spoken lines (Web Speech has its own volume)
+  soundWater: 100,                      // the sustained water sounds (fill / drain / bubbles)
   disabledMinigames: [],                // minigame ids the player never wants to see
   blockedTags: [],                      // stories carrying any of these tags are hidden
   bestRunSec: 0,                        // the longest free-play run so far, in whole seconds (ui/run.js)
@@ -26,7 +28,12 @@ try {
     if (isValidDifficulty(saved.difficulty)) settings.difficulty = saved.difficulty;
     if (typeof saved.voice === 'boolean') settings.voice = saved.voice;
     if (typeof saved.vibration === 'boolean') settings.vibration = saved.vibration;
-    if (isValidSound(saved.sound)) settings.sound = saved.sound;
+    // The old single `sound` slider seeds the three channels, so a saved loudness carries over
+    const legacySound = isValidSound(saved.sound) ? saved.sound : null;
+    for (const key of ['soundSfx', 'soundVoice', 'soundWater']) {
+      if (isValidSound(saved[key])) settings[key] = saved[key];
+      else if (legacySound !== null) settings[key] = legacySound;
+    }
     if (isTextList(saved.disabledMinigames)) settings.disabledMinigames = saved.disabledMinigames;
     if (isTextList(saved.blockedTags)) settings.blockedTags = saved.blockedTags;
     if (Number.isInteger(saved.bestRunSec) && saved.bestRunSec >= 0) settings.bestRunSec = saved.bestRunSec;

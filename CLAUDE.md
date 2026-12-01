@@ -203,8 +203,9 @@ suspicion" style meters. Stories choose which blocks they use via `stats` in the
 
 ## Player controls (step 7, built)
 - 18+ gate on a first visit (`src/ui/settings_panel.js`); asked again whenever storage could not remember it.
-- Settings (`src/config/settings.js`, all in `localStorage`, guarded): difficulty, sound effects volume, speak
-  lines aloud, vibration, a switch per minigame, hide stories by tag, back to the start screen.
+- Settings (`src/config/settings.js`, all in `localStorage`, guarded): difficulty, three sound channels
+  (effects / spoken voice / water), speak lines aloud, vibration, a switch per minigame, hide stories by tag,
+  back to the start screen. The old single `sound` value seeds the three channels on first load.
 - A switched-off minigame never appears: free play skips it, a story gets another enabled game, and with
   every game off a story treats its minigames as passed.
 - Modder guide: `public/modding-guide.md` (ships with the site, linked from the story list).
@@ -283,6 +284,33 @@ shapes in `render/face.js` are Kaomoji-inspired, drawn in the same strokes: eyes
 tearful `T_T`, shock, flat (side-eye), sparkle, heavy `-_-`; mouths cat `ω`, square, grin, pout, wobble; extras
 (`x`) sweat, hatch (blush lines), vein. A few also join the ordinary faces by fullness. Developer panel, Dances &
 touch: a button per mood. `tests/moods.spec.js`.
+
+## Idle life, narrow wins and the straining minigame look (**not yet playtested**)
+- Idle life (`sim/idle.js`, `tests/idle.spec.js`): below `TUNING.idleBelow` (30%) fullness, a closed bladder with
+  nothing to do amuses itself every few seconds — a yawn, a small self-stretch (through `viscoelasticCreep`, at a
+  random angle), a calm dance move (`st.dance.calm` keeps sway/shift running in `updateDance` at low fullness) or
+  a fidgety wiggle — announced as `idleAction` events. Suppressed while busy (story, minigame, digesting, being
+  touched, open, an accident).
+- Narrow wins (`minigames/index.js`): winning with under `TUNING.nearMissTimeLeft` seconds on the clock, or a
+  quality under `TUNING.nearMissQuality`, plays a relieved `playPhew()` and speaks the `close_call` voice line
+  instead of the proud `success_hold` one.
+- Minigame strain look: the eyes stay shut for the whole game (`shut_tight`/`zigzag`, forced in `sim/step.js`).
+  The contraction waves run on `st.contractionPhase` (`sim/step.js`), speeding up from `contractionWaveHz` to
+  `contractionWaveHzEnd` as the countdown nears its end; the wall shiver (`contractionWobble*`) rides the same
+  phase and speeds up with them. At full contraction the bladder squeezes to half its radius
+  (`contractionShrink: 0.5`), and every game lasts 10 seconds.
+- "Wishing to void" (the owner's sketch): as a wave reaches the outlet (`contractionGape()` in
+  `sim/geometry.js`), the bottom of the outline pinches into a narrow neck (~20% of the width) with an elongated
+  bulb of liquid hanging past it (`contractionBulb*` / `contractionNeck*`, drawn in `render/bladder.js`); the
+  sphincter flutters partway open at the bulb's tip, trembling, and a drop swells there but never falls
+  (`render/legs.js`). `tests/urge-wave.spec.js`.
+- Minigame gurgle: each contraction wave gets its own wet "glorp" — one plunging note on a dedicated synth
+  (`playSurge` / `updateContractionGurgle` in `audio/engine.js`), distinct from the tummy's digestion bubbles;
+  louder as the contraction deepens, faster as the waves speed up, silent while water is already running.
+  Preview: developer panel → Sounds → Surge.
+- Sound channels: three Settings sliders on their own gains — `sfxBus` and `waterBus` in `audio/engine.js`
+  (exposed to tests as `window.soundBuses`), the voice channel is the Web Speech utterance volume
+  (`audio/speech.js`). `applySoundVolumes()` applies them; the master mutes only when both Tone channels are 0.
 
 ## Developer mode (`TUNING.developerMode`, **on, also in the published site: the owner's choice**)
 While it is `true` the start button reads DEVELOPER MODE and a 🛠️ button (free play and stories) opens the

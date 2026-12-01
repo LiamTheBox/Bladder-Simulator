@@ -33,3 +33,13 @@ export function contractionPull(ey) {
   const topPress = ey < 0 ? TUNING.contractionTopPress * (-ey) : 0;
   return (TUNING.contractionShrink + topPress) * c + TUNING.contractionWaveAmp * Math.sqrt(c) * env * band;
 }
+
+// How desperately the sphincter flares during a minigame (0..1): strongest in the moment the contraction wave
+// reaches the exit — the needy "about to give" look of a bladder that can barely hold (drawn in render/legs.js).
+export function contractionGape() {
+  const c = st.contraction;
+  if (c <= 0 || !st.minigame.active) return 0;
+  const phase = ((st.contractionPhase % 1) + 1) % 1;
+  const waveY = -1.15 + phase * 2.3;
+  return c * Math.exp(-((1 - waveY) * (1 - waveY)) / 0.28);
+}

@@ -42,7 +42,13 @@ export function getPearPoints(cx, cy, baseR, t, fillPerc) {
     // an urge wave: before a spike, the whole bladder swells and sinks in quick throbs; as a minigame runs,
     // downward contraction waves tighten inward as if trying to push liquid out
     r += baseR * TUNING.urgeThrob * st.urge * (1 - st.contraction) * Math.pow(Math.sin(t * 9), 2);
-    r -= baseR * contractionPull(ey, t);
+    r -= baseR * contractionPull(ey);
+    // the straining wall shivers in ripples while contracting; they ride the wave phase (sim/step.js),
+    // so they get faster along with the waves as the minigame nears its end
+    if (st.contraction > 0) {
+      r += baseR * TUNING.contractionWobbleAmp * st.contraction
+        * Math.sin(th * TUNING.contractionWobbleLobes + st.contractionPhase * Math.PI * 2 * TUNING.contractionWobbleCycles);
+    }
 
     const stretch = Math.max(st.drag.dist, st.viscoelasticCreep * 3);
     if (stretch > 0.1) {

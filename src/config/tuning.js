@@ -81,10 +81,16 @@ export const TUNING = {
   // waves as if trying to push liquid out, then relaxes smoothly back to its original size once the minigame ends.
   contractionBuildPerSec: 0.22,  // how fast contraction tightens while a minigame runs (~4.5 s to full)
   contractionFallRate: 2.2,      // how fast it relaxes back to rest after the minigame ends
-  contractionShrink: 0.13,       // overall inward squeeze at full contraction, in radii
+  contractionShrink: 0.5,        // overall inward squeeze at full contraction, in radii: half its size
   contractionTopPress: 0.06,     // extra downward press on the top dome, bearing down toward the outlet
   contractionWaveAmp: 0.09,      // depth of each downward contraction wave, in radii
-  contractionWaveHz: 1.15,       // contraction waves per second during a minigame
+  contractionWaveHz: 1.15,       // contraction waves per second at the start of a minigame...
+  contractionWaveHzEnd: 2.6,     // ...speeding up to this many as the countdown nears its end (phase: st.contractionPhase)
+  contractionWobbleAmp: 0.02,    // drawing: the straining wall shivers in ripples this deep, in radii
+  contractionWobbleLobes: 5,     // ripples around the wall; odd, so opposite sides move against each other
+  contractionWobbleCycles: 3,    // shiver cycles per contraction wave, so the shiver speeds up with the waves
+  contractionSoundMin: 0.15,     // a contraction this tight starts to gurgle
+  contractionSoundLoudness: 0.7, // loudness of the gurgle at full contraction
   contractionLevelRise: 0.18,    // drawing: liquid rises slightly as the contracting walls press inward
   // Sim mode picks one of these at random, but never one of the last simSpikeNoRepeat games played
   simSpikePool: ['mash', 'leaks', 'breathe', 'swipe_away', 'distraction_popups', 'tremor_lock', 'tiptoe', 'steady_the_slosh', 'think_of_something_else'],
@@ -92,26 +98,26 @@ export const TUNING = {
   simSpikeDifficulty: 2,         // the default; the player can change it in Settings (1..5)
   spikeAlarmLoudness: 0.1,       // the alarm at the start of a minigame, as a share of the other tunes' loudness
   minigameTickLastSec: 3,        // a tick sounds as each of the last whole seconds of a minigame goes by
-  minigameDefaultDuration: 5.0,  // for a game that does not say how long it takes
+  minigameDefaultDuration: 10.0, // for a game that does not say how long it takes (every game lasts 10 s)
 
   // Per-game settings. The "...ByDifficulty" lists run from difficulty 1 to 5; the middle value (difficulty 3) is the prototype's.
-  mash: { duration: 5.0, tapsByDifficulty: [9, 12, 15, 18, 22] },
-  breathe: { duration: 6.0, phaseSec: 1.5, winFractionByDifficulty: [0.55, 0.6, 0.65, 0.72, 0.8] },
-  leaks: { duration: 5.0, countByDifficulty: [1, 2, 3, 4, 5], hitRadius: 50, arcStart: Math.PI * 0.95, arcSpan: Math.PI * 1.1, jitter: 0.3 },
+  mash: { duration: 10.0, tapsByDifficulty: [9, 12, 15, 18, 22] },
+  breathe: { duration: 10.0, phaseSec: 1.5, winFractionByDifficulty: [0.55, 0.6, 0.65, 0.72, 0.8] },
+  leaks: { duration: 10.0, countByDifficulty: [1, 2, 3, 4, 5], hitRadius: 50, arcStart: Math.PI * 0.95, arcSpan: Math.PI * 1.1, jitter: 0.3 },
   swipeAway: {
-    duration: 5.0, cardsByDifficulty: [1, 2, 2, 3, 4],
+    duration: 10.0, cardsByDifficulty: [1, 2, 2, 3, 4],
     flickFractionByDifficulty: [0.25, 0.25, 0.35, 0.35, 0.4], // share of the card's width it must be dragged
     flickSpeed: 900, flickMinDist: 30,                        // or: a quick flick (px/s) of at least this many px
     nextCardDelay: 0.2,
     failStamina: 0,                                           // failing this one costs nothing
   },
   distractionPopups: {
-    duration: 6.0, firstSpawn: 0.3, margin: 8,
+    duration: 10.0, firstSpawn: 0.3, margin: 8,
     spawnEveryByDifficulty: [1.1, 0.9, 0.75, 0.6, 0.5],       // seconds between popups
     limitByDifficulty: [5, 5, 4, 4, 3],                       // this many on screen at once = overwhelmed
   },
   tremorLock: {
-    duration: 7.0,
+    duration: 10.0,
     beatSecByDifficulty: [0.9, 0.8, 0.7, 0.6, 0.5],           // seconds per heartbeat
     hitsByDifficulty: [3, 4, 5, 6, 7],                        // on-beat taps needed
     windowSecByDifficulty: [0.2, 0.17, 0.15, 0.13, 0.11],     // how far from the beat a tap still counts
@@ -120,13 +126,13 @@ export const TUNING = {
   },
 
   tiptoe: {
-    duration: 7.0,
+    duration: 10.0,
     limitByDifficulty: [0.5, 0.42, 0.35, 0.3, 0.26],          // fastest allowed, in track lengths per second
     speedWindowSec: 0.2,                                      // speed is measured over this long, not per frame
     maxJolts: 3, joltCooldown: 0.6, joltSloshKick: 6,
   },
   steadyTheSlosh: {
-    duration: 6.0,
+    duration: 10.0,
     pushByDifficulty: [0.45, 0.6, 0.75, 0.9, 1.05],           // how hard the wave is pushed (track halves per second)
     turnSecByDifficulty: [3, 2.5, 2, 1.6, 1.3],               // seconds between changes of direction
     turnJitter: 0.3, ripple: 0.3, rippleRate: 3,
@@ -135,7 +141,7 @@ export const TUNING = {
     dangerFrom: 0.7, sloshForce: 400,
   },
   thinkOfSomethingElse: {
-    duration: 7.0,
+    duration: 10.0,
     tilesByDifficulty: [4, 5, 5, 6, 6],
     shuffleFromDifficulty: 3,                                 // from here on the tiles change places after each right tap
     wrongTapCostSec: 0.7,
@@ -154,7 +160,7 @@ export const TUNING = {
     heardPerSecByDifficulty: [0.5, 0.6, 0.75, 0.9, 1.1],      // heard meter (0..1) per second of going while they listen
   },
   pressureValve: {
-    duration: 8.0,
+    duration: 10.0,
     growSecByDifficulty: [1.6, 1.4, 1.2, 1.0, 0.85],         // seconds for the ring to grow from nothing to bursting
     bandByDifficulty: [0.3, 0.25, 0.2, 0.16, 0.13],           // width of the green band, as a share of the ring
     releasesByDifficulty: [2, 3, 3, 4, 4],                    // good releases needed
@@ -162,7 +168,7 @@ export const TUNING = {
     ringPx: 50, flashSec: 0.18,
   },
   clenchSlider: {
-    duration: 7.0,
+    duration: 10.0,
     pullByDifficulty: [0.3, 0.4, 0.5, 0.62, 0.75],            // drift away from the middle, in track halves per second
     bandByDifficulty: [0.3, 0.26, 0.22, 0.19, 0.16],          // the centre band, as a share of the whole track
     zipSecByDifficulty: [2.0, 2.5, 3.0, 3.5, 4.0],            // seconds in the band that zip it shut
@@ -171,20 +177,20 @@ export const TUNING = {
     startOffset: 0.35, burstSlosh: 6,
   },
   brace: {
-    durationByDifficulty: [9, 9, 10, 10, 11],
+    durationByDifficulty: [10, 10, 10, 10, 10],
     windowSecByDifficulty: [1.2, 1.0, 0.85, 0.7, 0.6],        // time to tap after the arrow flashes
     bracesByDifficulty: [4, 5, 6, 7, 8],                      // jolts braced for to win
     bothFromDifficulty: 2,                                    // from here on a jolt can come both ways
     maxMisses: 3, firstGapSec: 0.6, gapSec: 0.4, joltSlosh: 5,
   },
   volley: {
-    durationByDifficulty: [14, 14, 15, 15, 16],
-    answerSecByDifficulty: [3.2, 2.7, 2.3, 1.9, 1.6],         // seconds to answer each question
+    durationByDifficulty: [10, 10, 10, 10, 10],
+    answerSecByDifficulty: [2.6, 2.2, 1.9, 1.6, 1.4],         // seconds to answer each question (fits 10 s at every difficulty)
     roundsByDifficulty: [3, 3, 4, 4, 5],                      // sensible answers needed
     maxMisses: 2,
   },
   onTheSpot: {
-    durationByDifficulty: [14, 14, 15, 15, 16],
+    durationByDifficulty: [10, 10, 10, 10, 10],
     drainPerSecByDifficulty: [0.12, 0.15, 0.18, 0.22, 0.26],  // composure lost per second of dithering (full = 1)
     choicesByDifficulty: [2, 2, 3, 3, 4],
     refundPerChoice: 0.1,                                     // a decision steadies the nerves a little

@@ -39,11 +39,10 @@ export default {
 
   // Patches any crack under the pointer (matching either the contracting wall or the nominal radius)
   onPlayAreaPointer(mx, my, { cx, cy, Rr }) {
-    const t = performance.now() / 1000;
     st.minigame.leaks.forEach(leak => {
       if (leak.patched) return;
       const cos = Math.cos(leak.th), sin = Math.sin(leak.th);
-      const rVis = Rr * (1 - contractionPull(sin, t));
+      const rVis = Rr * (1 - contractionPull(sin));
       const dNom = Math.hypot(mx - (cx + cos * Rr), my - (cy + sin * Rr));
       const dVis = Math.hypot(mx - (cx + cos * rVis), my - (cy + sin * rVis));
       if (Math.min(dNom, dVis) < TUNING.leaks.hitRadius) { leak.patched = true; vibe(20); }
@@ -55,7 +54,7 @@ export default {
   draw(ctx, { cx, cy, Rr }, t) {
     st.minigame.leaks.forEach(leak => {
         if (leak.patched) return;
-        const r = Rr * (1 - contractionPull(Math.sin(leak.th), t));
+        const r = Rr * (1 - contractionPull(Math.sin(leak.th)));
         const lx = cx + Math.cos(leak.th) * r;
         const ly = cy + Math.sin(leak.th) * r;
 

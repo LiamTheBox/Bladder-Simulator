@@ -297,8 +297,25 @@ export function updateGurgle(dt, digesting) {
   if (gurgleTimer > 0) return;
   gurgleTimer = TUNING.gurgleEveryMin + Math.random() * TUNING.gurgleEverySpread;
   if (!audioCtxReady || waterState.fill) return;
+  gurgleSynth.label = 'gurgle'; // for the test mock, as in named(): this synth voices two kinds of gurgle
   const t = startTime(gurgleSynth, 0.22);
   for (let i = 0; i < 3; i++) gurgleSynth.triggerAttackRelease(70 + Math.random() * 70, 0.08, t + i * 0.11);
+}
+// A minigame's contraction waves: each wave squeezing down the bladder gets a wet two-note "gloop" that falls
+// in pitch, like liquid being pressed toward the outlet (an urge cue). Driven from the game loop with the wave
+// phase (st.contractionPhase), so the gloop comes faster as the waves speed up toward the end. Silent while
+// water is already running (a drink, a void, sneak-a-pee): it would only muddy the louder sound.
+let contractionWaveLast = 0;
+export function updateContractionGurgle(contraction, phase) {
+  const wave = Math.floor(phase);
+  if (wave === contractionWaveLast) return;
+  contractionWaveLast = wave;
+  if (!audioCtxReady || contraction < TUNING.contractionSoundMin || waterState.fill || waterState.drain) return;
+  gurgleSynth.label = 'surge'; // for the test mock, as in named()
+  const loud = TUNING.contractionSoundLoudness * contraction;
+  const t = startTime(gurgleSynth, 0.2);
+  gurgleSynth.triggerAttackRelease(120 + Math.random() * 25, 0.09, t, loud);
+  gurgleSynth.triggerAttackRelease(80 + Math.random() * 15, 0.1, t + 0.13, loud);
 }
 // Relief after a void: a breath out, sinking in tone
 export function playSigh() {

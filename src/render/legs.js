@@ -4,7 +4,7 @@ import { contractionPull } from '../sim/geometry.js';
 export function drawPottyDanceLegs(ctx, cx, cy, baseR, t = 0) {
   ctx.save();
   const isClosed = st.isClosed;
-  const sy = cy + baseR * (1.0 - contractionPull(1, t));
+  const sy = cy + baseR * (1.0 - contractionPull(1));
   const legLen = baseR * 0.6;
 
   // Floor shadow while the body is in the air (hops, marching, tap steps)

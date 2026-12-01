@@ -118,7 +118,7 @@ export function renderCanvas(t, fillPerc) {
   
   ctx.fillStyle = 'rgba(186, 230, 253, 0.8)'; 
   st.sweatDrops.forEach(s => {
-    const dropR = baseR * 0.98 * (1 - contractionPull(Math.sin(s.th), t));
+    const dropR = baseR * 0.98 * (1 - contractionPull(Math.sin(s.th)));
     const sx = cx + Math.cos(s.th) * dropR, sy = cy + Math.sin(s.th) * dropR;
     ctx.save(); ctx.translate(sx, sy); ctx.rotate(s.th + Math.PI/2); ctx.globalAlpha = Math.max(0, s.life);
     ctx.beginPath(); ctx.ellipse(0, 0, s.size * 0.6, s.size * 1.6, 0, 0, Math.PI*2); ctx.fill();

@@ -92,11 +92,14 @@ test('the developer panel can bring a wave on to watch it build', async ({ brows
 test('during a minigame the bladder contracts in waves and relaxes back to its original size after it ends', async ({ browser }) => {
   const { context, errors, ev, wait } = await started(browser);
   await ev('st.volume=70; st.isClosed=true; st.stamina=100; st.urge=0; st.contraction=0');
-  const measureWidth = (t) => ev(`import('/src/render/bladder.js').then(({ getPearPoints }) => {
+  // The contraction wave runs on st.contractionPhase (it speeds up as the minigame nears its end), so the
+  // measurement pins the phase to catch the wave at a chosen spot on its way down
+  const measureWidth = (phase) => ev(`import('/src/render/bladder.js').then(({ getPearPoints }) => {
     const keepVal = st.slosh.val; st.slosh.val = 0;
-    const p = getPearPoints(0, 0, 100, ${t}, 0.7);
+    st.contractionPhase = ${phase};
+    const p = getPearPoints(0, 0, 100, 0, 0.7);
     st.slosh.val = keepVal;
-    return { width: p[0].x - p[32].x, height: p[16].y - p[48].y };
+    return { width: p[0].x - p[32].x, height: p[16].y - p[48].y, off: Math.hypot(p[8].x, p[8].y) };
   })`);
   const rest = await measureWidth(0);
 
@@ -117,6 +120,17 @@ test('during a minigame the bladder contracts in waves and relaxes back to its o
   const wMid = await measureWidth(0.45);
   expect(wMid.width, 'downward contraction wave squeezes the waist tighter as it passes the middle').toBeLessThan(wTop.width - 2);
 
+  // The straining wall shivers in ripples: same phase and contraction, only the wobble amplitude differs
+  const shiver = await ev(`import('/src/render/bladder.js').then(({ getPearPoints }) => {
+    const keepC = st.contraction, keepAmp = TUNING.contractionWobbleAmp;
+    st.contraction = 0.6; st.contractionPhase = 0.875;
+    const radiusAt = (amp) => { TUNING.contractionWobbleAmp = amp; const p = getPearPoints(0, 0, 100, 0, 0.7); return Math.hypot(p[8].x, p[8].y); };
+    const shiverPx = radiusAt(keepAmp) - radiusAt(0);
+    TUNING.contractionWobbleAmp = keepAmp; st.contraction = keepC;
+    return shiverPx;
+  })`);
+  expect(shiver, 'the straining wall shivers in ripples while contracting').toBeGreaterThan(0.8);
+
   await ev('endMinigame(true)');
   await wait(800);
   const relaxingC = await ev('st.contraction');
@@ -125,6 +139,23 @@ test('during a minigame the bladder contracts in waves and relaxes back to its o
   const after = await measureWidth(0);
   expect(after.width).toBeCloseTo(rest.width, 5);
   expect(after.height).toBeCloseTo(rest.height, 5);
+  expect(errors).toEqual([]);
+  await context.close();
+});
+
+test('the contraction waves (and the wall shiver with them) speed up as the minigame nears its end', async ({ browser }) => {
+  const { context, errors, ev, wait } = await started(browser);
+  await ev('st.volume=70; st.isClosed=true; st.stamina=100; st.dev.holdStamina=true; st.contractionPhase=0');
+  await ev("startMinigame({ id: 'mash', difficulty: 1, duration: 10 })");
+  await wait(200);
+  const earlyA = await ev('st.contractionPhase'); await wait(500);
+  const earlyRate = (await ev('st.contractionPhase')) - earlyA;
+  await ev('st.minigame.timer=0.7');
+  const lateA = await ev('st.contractionPhase'); await wait(400);
+  const lateRate = (await ev('st.contractionPhase')) - lateA;
+  expect(earlyRate, 'waves run at the starting rate early in the game').toBeGreaterThan(0.4);
+  expect(lateRate, 'and clearly faster near the end').toBeGreaterThan(earlyRate * 1.4);
+  await ev('endMinigame(false, true)');
   expect(errors).toEqual([]);
   await context.close();
 });

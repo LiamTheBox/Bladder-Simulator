@@ -372,6 +372,10 @@ switching it to `main` was suggested. To update the site: push `main`, run the w
 - `tests/player-controls.spec.js` covers the age gate and settings; `tests/story-library.spec.js` covers
   import / export, tag filtering and saves.
 - Run tests before every commit that touches `sim/`, `minigames/`, or `story/`.
+- **Ask the owner about browser tests:** ask whether they want the browser test suite (`npm test`) run for a
+  change. When writing an automated test for the change is not possible at the moment (no test hook, timing-
+  or audio-dependent behavior, visuals that only a human can judge), ask this **in advance** — before starting
+  the work — so the owner can decide how it gets verified (a test anyway, manual playtesting, or skipping it).
 
 ## How to work in this repo
 - Start every non-trivial task in **plan mode**; wait for approval.

@@ -33,6 +33,15 @@ test('registry knows every game and refuses unknown ids', async ({ browser }) =>
   await context.close();
 });
 
+test('every minigame lasts 10 seconds at any difficulty', async ({ browser }) => {
+  const { context, ev } = await started(browser);
+  const durations = await ev(`import('/src/minigames/registry.js').then(({ getMinigame, minigameIds }) =>
+    minigameIds().map((id) => [id, ...[1, 2, 3, 4, 5].map((d) => getMinigame(id).duration(d))]))`);
+  for (const [id, ...ds] of durations) expect(ds, `${id} lasts 10 s at every difficulty`).toEqual([10, 10, 10, 10, 10]);
+  expect(await ev('TUNING.minigameDefaultDuration'), 'and so does the fallback for a game without one').toBe(10);
+  await context.close();
+});
+
 test('mash: win by tapping, lose by timeout', async ({ browser }) => {
   const { context, pg, ev, wait, errors } = await started(browser);
   expect(await ev("startMinigame({ id: 'mash', difficulty: 3 })")).toBe(true);
@@ -81,22 +90,22 @@ test('leaks: win by tapping every crack, lose by timeout', async ({ browser }) =
 
 test('breathe: win by holding on the grow phases, lose by doing nothing', async ({ browser }) => {
   const { context, pg, ev, wait, errors } = await started(browser);
-  await ev('st.volume=60'); // slower stamina drain over the 6 real seconds this game takes
+  await ev('st.volume=60'); // slower stamina drain over the 10 real seconds this game takes
   await ev("startMinigame({ id: 'breathe', difficulty: 3 })");
   const box = await pg.locator('#mg-breathe-area').boundingBox();
   await pg.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  for (let cycle = 0; cycle < 2; cycle++) {
+  for (let cycle = 0; cycle < 3; cycle++) {
     await pg.mouse.down(); await wait(1500); // HOLD while it grows
     await pg.mouse.up(); await wait(1500);   // RELEASE while it shrinks
   }
-  await expect.poll(() => ev('window.__results.length')).toBe(1);
+  await expect.poll(() => ev('window.__results.length'), { timeout: 5000 }).toBe(1);
   let [r] = await ev('window.__results');
   expect(r).toMatchObject({ id: 'breathe', success: true, cancelled: false });
   expect(r.quality).toBeGreaterThan(0.8);
 
   await ev(READY); await ev('st.volume=60');
   await ev("startMinigame({ id: 'breathe', difficulty: 1 })"); // even the easiest level cannot be won by idling
-  await expect.poll(() => ev('window.__results.length'), { timeout: 10_000 }).toBe(1);
+  await expect.poll(() => ev('window.__results.length'), { timeout: 15_000 }).toBe(1);
   [r] = await ev('window.__results');
   expect(r).toMatchObject({ id: 'breathe', difficulty: 1, success: false, cancelled: false });
   expect(r.quality).toBeGreaterThan(0.4); expect(r.quality).toBeLessThan(0.55);

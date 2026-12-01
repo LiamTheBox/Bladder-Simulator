@@ -185,9 +185,12 @@ export function stepSim(dt, pointerCount) {
   st.urge = urgeTarget > st.urge ? urgeTarget : st.urge + (urgeTarget - st.urge) * Math.min(1, T.urgeFallRate * dt);
   if (st.urge < 0.005) st.urge = 0;
 
-  // Contraction animation: tightens steadily during a minigame and relaxes back to original size once it ends
+  // Contraction animation: tightens steadily during a minigame and relaxes back to original size once it ends.
+  // Its waves (and the wall shiver drawn with them) speed up as the countdown nears its end, building tension.
   if (st.minigame.active) {
     st.contraction = Math.min(1, st.contraction + T.contractionBuildPerSec * dt);
+    const progress = st.minigame.duration > 0 ? Math.min(1, Math.max(0, 1 - st.minigame.timer / st.minigame.duration)) : 1;
+    st.contractionPhase += (T.contractionWaveHz + (T.contractionWaveHzEnd - T.contractionWaveHz) * progress) * dt;
   } else if (st.contraction > 0) {
     st.contraction *= Math.exp(-dt * T.contractionFallRate);
     if (st.contraction < 0.005) st.contraction = 0;

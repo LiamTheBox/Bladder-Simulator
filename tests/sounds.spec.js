@@ -147,6 +147,24 @@ test('a minigame has an alarm, ticks for its last seconds, and a win or lose tun
   await context.close();
 });
 
+test('contraction waves gurgle like liquid being pushed down while a minigame runs', async ({ browser }) => {
+  const { context, pg, errors } = await openGame(browser, 390, 844);
+  await start(pg);
+  const heard = async (name) => count(await pg.evaluate('window.__audio'), name);
+  await pg.evaluate('st.volume=70; st.isClosed=true; st.stamina=100; st.dev.holdStamina=true; st.minigame.cooldown=999');
+  await pg.evaluate("window.__audio.length=0; startMinigame({ id: 'mash', duration: 30 }); st.contraction=1");
+  await pg.waitForTimeout(2000);
+  const surges = await heard('surge');
+  expect(surges, 'a wet two-note gurgle per wave squeezing down').toBeGreaterThanOrEqual(2);
+  expect(surges % 2, 'two notes each').toBe(0);
+
+  await pg.evaluate('endMinigame(false, true); st.contraction=0; window.__audio.length=0');
+  await pg.waitForTimeout(600);
+  expect(await heard('surge'), 'a relaxed bladder makes no surge sound').toBe(0);
+  expect(errors).toEqual([]);
+  await context.close();
+});
+
 const GEOM = '(()=>{const r=canvasContainer.getBoundingClientRect(); const g=bladderGeom(); return {x:r.left+g.cx, y:r.top+g.cy, R:g.Rr}})()';
 
 test('the bladder squeaks when poked, creaks as it is stretched further, and boings when a hop lands', async ({ browser }) => {

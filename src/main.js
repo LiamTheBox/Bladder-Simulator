@@ -26,7 +26,7 @@ import { pickDanceMove, updateDance } from './sim/dance.js';
 import { updateParticles } from './sim/particles.js';
 import { canvasContainer } from './render/canvas.js';
 import { renderCanvas } from './render/scene.js';
-import { waterState, playWater, stopWater, stopAllWater, updateBubbles, setDrainStrength, updateSlosh, updateCreak, updateSqueezeCreak, updateGurgle, playHeartbeat, playPoke, playSqueak, playStretch, playSnapback, playBoing, playDanceSlosh, playSquirt, playTwang, playSigh, playSpikeAlarm, playWin, playLose, playMinigameSignature } from './audio/engine.js';
+import { waterState, playWater, stopWater, stopAllWater, updateBubbles, setDrainStrength, updateSlosh, updateCreak, updateSqueezeCreak, updateGurgle, updateContractionGurgle, playHeartbeat, playPoke, playSqueak, playStretch, playSnapback, playBoing, playDanceSlosh, playSquirt, playTwang, playSigh, playSpikeAlarm, playWin, playLose, playMinigameSignature } from './audio/engine.js';
 import { vibe } from './audio/haptics.js';
 import { speak, speakDirect, updateSpeech, getPrioritySpeechUntil, setPrioritySpeechUntil } from './audio/speech.js';
 import { startMinigame, endMinigame, updateMinigame } from './minigames/index.js';
@@ -108,6 +108,7 @@ function gameLoop(now) {
   updateCreak(st.drag.active, st.drag.dist);
   updateSqueezeCreak(st.squeeze.tension);
   updateGurgle(dt, st.pendingFluid > 0);
+  updateContractionGurgle(st.contraction, st.contractionPhase);
   updateDance(now / 1000, dt, st.volume / 100);
   updateParticles(dt);
   renderCanvas(now / 1000, st.volume / 100);

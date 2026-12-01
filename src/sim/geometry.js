@@ -22,10 +22,11 @@ export function tautness(volume = st.volume) { return Math.max(0, Math.min(1, (v
 
 // How far the bladder wall is pulled inward (as a share of baseR) at vertical position ey (-1 top .. 1 bottom)
 // during a minigame's contraction waves: sustained squeeze + top pressing down + downward peristaltic wave.
-export function contractionPull(ey, t) {
+// The wave runs on st.contractionPhase, which sim/step.js advances faster as the minigame nears its end.
+export function contractionPull(ey) {
   const c = st.contraction;
   if (c <= 0) return 0;
-  const phase = ((t * TUNING.contractionWaveHz) % 1 + 1) % 1;
+  const phase = ((st.contractionPhase % 1) + 1) % 1;
   const env = Math.pow(Math.sin(phase * Math.PI), 0.7);
   const waveY = -1.15 + phase * 2.3;
   const band = Math.exp(-((ey - waveY) * (ey - waveY)) / 0.28);

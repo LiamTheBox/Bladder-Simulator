@@ -4,9 +4,10 @@ import { MOODS, MOOD_RULES, EXTRA_FACES } from '../config/moods.js';
 import { st } from './state.js';
 
 // showNow: change the face at once (false keeps a face someone just set, e.g. the minigame result's)
-export function setMood(id, showNow = true) {
+// sec: how long the mood lasts (defaults to the mood's own duration; rubbing's grateful uses a shorter one)
+export function setMood(id, showNow = true, sec = MOODS[id].sec) {
   if (!MOODS[id]) return;
-  st.mood.id = id; st.mood.timer = MOODS[id].sec;
+  st.mood.id = id; st.mood.timer = sec;
   if (showNow) st.faceTimer = 0;
 }
 
@@ -22,8 +23,8 @@ export function sootheMood() {
   st.mood.annoy = 0;
   if (st.mood.id === 'grumpy' || st.mood.id === 'frazzled') return;
   if (st.volume / 100 > MOOD_RULES.yieldAbove && st.isClosed) return;
-  if (st.mood.id !== 'grateful') setMood('grateful');
-  else st.mood.timer = MOODS.grateful.sec;
+  if (st.mood.id !== 'grateful') setMood('grateful', true, MOOD_RULES.sootheGratefulSec);
+  else st.mood.timer = MOOD_RULES.sootheGratefulSec;
 }
 
 export function updateMood(dt) {

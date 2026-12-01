@@ -6,6 +6,7 @@ export const MOOD_RULES = {
   grumpyAfter: 3.5,        // about four pokes / stretches within a few seconds make it grumpy
   annoyDecayPerSec: 0.25,  // ...because the count forgets one every 4 seconds
   sootheCalmSpeed: 10,     // rubbing calms a grumpy mood this many times faster (~2 s of rubbing to cool off)
+  sootheGratefulSec: 3,    // the grateful mood from rubbing fades this long after the last stroke (rubbing keeps refreshing it)
   yieldAbove: 0.9,         // above this fullness, while held shut, straining wins over any mood (and soothing smiles) but frazzled
   frazzledUrge: 0.6,       // an urge wave this high on a bladder this full (%) frazzles it
   frazzledFill: 85,

@@ -76,6 +76,22 @@ test('every mood can be shown from the developer panel, and every face draws wit
   await context.close();
 });
 
+test('the grateful mood from rubbing fades ~3 seconds after the rub stops', async ({ browser }) => {
+  const { context, pg, errors, ev, wait } = await started(browser);
+  const { cx, cy } = await ev(GEOM_JS);
+  await ev('st.volume=30; st.mood.id=null; st.mood.timer=0');
+  await pg.mouse.move(cx - 15, cy); await pg.mouse.down();
+  for (let i = 0; i < 12; i++) await pg.mouse.move(cx + (i % 2 ? 15 : -15), cy + (i % 4), { steps: 3 });
+  await pg.mouse.up();
+  expect(await ev('st.mood.id'), 'grateful right after the rub').toBe('grateful');
+  await wait(1500);
+  expect(await ev('st.mood.id'), 'still grateful 1.5 s later').toBe('grateful');
+  await wait(2200);
+  expect(await ev('st.mood.id'), 'mood gone ~3 s after the rub, face back to the ordinary rules').toBe(null);
+  expect(errors).toEqual([]);
+  await context.close();
+});
+
 test('soothing face respects the 90% fullness limit, cools down grumpy gradually, and stays steady while rubbing', async ({ browser }) => {
   const { context, pg, errors, ev, wait } = await started(browser);
   const { cx, cy } = await ev(GEOM_JS);
@@ -108,7 +124,8 @@ test('soothing face respects the 90% fullness limit, cools down grumpy gradually
   expect(await ev('st.mood.id'), 'calmed down and now grateful').toBe('grateful');
 
   // Steady face while rubbing: faceTimer stays positive rather than resetting on every move
-  await ev('st.soothe.timer=0; st.faceTimer=2.0');
+  // (keep the grateful mood alive here: this checks faceTimer, not the mood's own ~3 s fade from the last rub)
+  await ev('st.soothe.timer=0; st.mood.timer=10; st.faceTimer=0'); await wait(60);
   const faceBefore = await ev('st.faceState');
   await pg.mouse.move(cx - 15, cy); await pg.mouse.down();
   let minTimer = Infinity;

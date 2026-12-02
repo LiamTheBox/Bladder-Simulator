@@ -50,16 +50,18 @@ export function getPearPoints(cx, cy, baseR, t, fillPerc) {
         * Math.sin(th * TUNING.contractionWobbleLobes + st.contractionPhase * Math.PI * 2 * TUNING.contractionWobbleCycles);
     }
 
-    // "Wishing to void" (the owner's sketch): as a contraction wave reaches the outlet, the bottom pinches
-    // into a narrow neck with an elongated bulb of liquid hanging past it — fluid forcing its way toward the
-    // urethra. It swells and eases with each wave, fastest near the end; the shiver above makes it wobble too.
+    // "Wishing to void" (the owner's sketch): once the minigame's contraction takes hold, the bottom pinches
+    // into a narrow neck and a ROUND balloon of liquid inflates past it, like a balloon being given air.
+    // Introduced once and kept until the minigame ends (sim/geometry.js contractionGape); the shiver above
+    // makes it wobble.
     const flare = contractionGape();
     if (flare > 0.02 && st.isClosed && !st.failureEvent) {
       let bd = Math.abs(th - Math.PI / 2);
       if (bd > Math.PI) bd = Math.PI * 2 - bd;
-      const bw = TUNING.contractionBulbWidth, nw = TUNING.contractionNeckWidth;
-      r += flare * baseR * TUNING.contractionBulbLen * Math.exp(-(bd * bd) / (2 * bw * bw));
-      const nd = bd - TUNING.contractionNeckAt;
+      // a semicircular profile in angle, so the bulge reads as a round balloon, not an elongated teardrop
+      const bw = TUNING.contractionBulbWidth;
+      if (bd < bw) r += flare * baseR * TUNING.contractionBulbLen * Math.sqrt(1 - (bd * bd) / (bw * bw));
+      const nd = bd - TUNING.contractionNeckAt, nw = TUNING.contractionNeckWidth;
       r -= flare * baseR * TUNING.contractionNeckPinch * Math.exp(-(nd * nd) / (2 * nw * nw));
     }
 

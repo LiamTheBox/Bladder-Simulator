@@ -89,15 +89,17 @@ export const TUNING = {
   contractionWobbleAmp: 0.02,    // drawing: the straining wall shivers in ripples this deep, in radii
   contractionWobbleLobes: 5,     // ripples around the wall; odd, so opposite sides move against each other
   contractionWobbleCycles: 4.5,  // shiver cycles per contraction wave, so the shiver speeds up with the waves
-  contractionGapeMax: 0.45,      // the sphincter flutters this far open (share of a full gape) as a wave reaches the exit
-  // The "wishing to void" bulge (the owner's sketch): as the contraction waves bear down, the bottom pinches
-  // into a narrow neck (~20% of the width) with an elongated bulb of liquid hanging past it — fluid forcing
-  // its way toward the outlet. It swells and eases with each wave (sim/geometry.js contractionGape).
-  contractionBulbLen: 0.3,       // how far the bulb hangs past the bottom at full flare, in radii
-  contractionBulbWidth: 0.13,    // angular width of the bulb (Gaussian sigma, radians)
-  contractionNeckPinch: 0.25,    // how deep the wall pinches in at the neck, in radii
-  contractionNeckAt: 0.24,       // where the neck sits: angular distance from the bottom centre (radians)
-  contractionNeckWidth: 0.07,    // angular width of the pinch (Gaussian sigma, radians)
+  contractionGapeMax: 0.45,      // the sphincter flutters this far open (share of a full gape) while the balloon is out
+  // The "wishing to void" balloon (the owner's sketch, v2): once the contraction takes hold, the bottom
+  // pinches into a narrow neck and a ROUND balloon of liquid inflates past it — like a balloon being given
+  // air. It is introduced once, as the contraction builds to contractionGapeFrom, and then stays inflated
+  // until the minigame ends (no repeating pulse with the waves); afterwards it deflates with the contraction.
+  contractionGapeFrom: 0.35,     // the balloon is fully inflated at this contraction, and stays until the game ends
+  contractionBulbLen: 0.32,      // how far the balloon hangs past the bottom at full flare, in radii
+  contractionBulbWidth: 0.42,    // angular half-width of the balloon dome (radians)
+  contractionNeckPinch: 0.26,    // how deep the wall pinches in at the neck, in radii
+  contractionNeckAt: 0.55,       // where the neck sits: angular distance from the bottom centre (radians)
+  contractionNeckWidth: 0.09,    // angular width of the pinch (Gaussian sigma, radians)
   contractionSoundMin: 0.15,     // a contraction this tight starts to gurgle
   contractionSoundLoudness: 0.7, // loudness of the gurgle at full contraction
   contractionLevelRise: 0.18,    // drawing: liquid rises slightly as the contracting walls press inward

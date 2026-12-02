@@ -299,10 +299,12 @@ touch: a button per mood. `tests/moods.spec.js`.
   `contractionWaveHzEnd` as the countdown nears its end; the wall shiver (`contractionWobble*`) rides the same
   phase and speeds up with them. At full contraction the bladder squeezes to half its radius
   (`contractionShrink: 0.5`), and every game lasts 10 seconds.
-- "Wishing to void" (the owner's sketch): as a wave reaches the outlet (`contractionGape()` in
-  `sim/geometry.js`), the bottom of the outline pinches into a narrow neck (~20% of the width) with an elongated
-  bulb of liquid hanging past it (`contractionBulb*` / `contractionNeck*`, drawn in `render/bladder.js`); the
-  sphincter flutters partway open at the bulb's tip, trembling, and a drop swells there but never falls
+- "Wishing to void" (the owner's sketch): once the minigame's contraction takes hold, the bottom of the
+  outline pinches into a narrow neck and a ROUND balloon of liquid inflates past it — like a balloon being
+  given air (`contractionGape()` in `sim/geometry.js`, `contractionBulb*` / `contractionNeck*`, drawn in
+  `render/bladder.js`). It is introduced once (inflating as the contraction builds to `contractionGapeFrom`)
+  and stays until the minigame ends, deflating with the relaxing contraction — no per-wave pulse. The
+  sphincter flutters partway open, trembling, at the balloon's tip and a drop swells there but never falls
   (`render/legs.js`). `tests/urge-wave.spec.js`.
 - Minigame gurgle: each contraction wave gets its own wet "glorp" — one plunging note on a dedicated synth
   (`playSurge` / `updateContractionGurgle` in `audio/engine.js`), distinct from the tummy's digestion bubbles;

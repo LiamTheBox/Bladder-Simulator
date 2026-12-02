@@ -34,12 +34,11 @@ export function contractionPull(ey) {
   return (TUNING.contractionShrink + topPress) * c + TUNING.contractionWaveAmp * Math.sqrt(c) * env * band;
 }
 
-// How desperately the sphincter flares during a minigame (0..1): strongest in the moment the contraction wave
-// reaches the exit — the needy "about to give" look of a bladder that can barely hold (drawn in render/legs.js).
+// The "wishing to void" flare (0..1): the round balloon at the outlet inflates ONCE, as the minigame's
+// contraction builds to TUNING.contractionGapeFrom, and then stays inflated until the minigame ends — no
+// repeating pulse with the waves (the owner's request). Afterwards it deflates with the relaxing contraction.
 export function contractionGape() {
   const c = st.contraction;
-  if (c <= 0 || !st.minigame.active) return 0;
-  const phase = ((st.contractionPhase % 1) + 1) % 1;
-  const waveY = -1.15 + phase * 2.3;
-  return c * Math.exp(-((1 - waveY) * (1 - waveY)) / 0.28);
+  if (c <= 0) return 0;
+  return st.minigame.active ? Math.min(1, c / TUNING.contractionGapeFrom) : c;
 }

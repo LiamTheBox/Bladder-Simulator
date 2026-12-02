@@ -30,9 +30,10 @@ export function drawPottyDanceLegs(ctx, cx, cy, baseR, t = 0) {
   if (st.legs.xl > 0) { drawTubeLeg(st.legs.ar, st.legs.xr, st.legs.br); drawTubeLeg(st.legs.al, st.legs.xl, st.legs.bl); }
   else { drawTubeLeg(st.legs.al, st.legs.xl, st.legs.bl); drawTubeLeg(st.legs.ar, st.legs.xr, st.legs.br); }
 
-  // The sphincter shows when it is open, and smaller when a hard squeeze is forcing liquid past it. During a
-  // minigame's contraction it flutters partway open, trembling, each time a wave reaches the exit — and rides
-  // the tip of the hanging bulb (render/bladder.js): the needy look of a bladder that can barely hold.
+  // The sphincter shows when it is open, and smaller when a hard squeeze is forcing liquid past it. While the
+  // minigame's "wishing to void" balloon is out (introduced once as the contraction builds, kept until the game
+  // ends), it flutters partway open, trembling, at the balloon's tip: the needy look of a bladder that can
+  // barely hold (sim/geometry.js contractionGape).
   const flare = (isClosed && !st.failureEvent && st.volume > 0) ? contractionGape() : 0;
   const gape = TUNING.contractionGapeMax * flare;
   const tipY = sy + 5 + flare * TUNING.contractionBulbLen * baseR;

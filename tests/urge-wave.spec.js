@@ -135,29 +135,32 @@ test('during a minigame the bladder contracts in waves and relaxes back to its o
   })`);
   expect(shiver, 'the straining wall shivers in ripples while contracting').toBeGreaterThan(0.8);
 
-  // The desperate look: the sphincter flutters partway open as a contraction wave reaches the exit
+  // The "wishing to void" balloon is introduced once and stays: it inflates as the contraction builds, does
+  // not pulse with the waves, and deflates with the relaxation after the game ends
   const gape = await ev(`import('/src/sim/geometry.js').then(({ contractionGape }) => {
-    const keepC = st.contraction, keepP = st.contractionPhase;
-    st.contraction = 1;
-    st.contractionPhase = 0.935; const atExit = contractionGape();  // the wave is at the outlet
-    st.contractionPhase = 0.45; const mid = contractionGape();      // the wave is halfway down
-    st.contraction = keepC; st.contractionPhase = keepP;
-    return { atExit, mid };
+    const keepC = st.contraction, keepA = st.minigame.active;
+    st.contraction = 0.1; const inflating = contractionGape();        // still on its way up
+    st.contraction = 1; const full = contractionGape();               // fully out
+    st.minigame.active = false; const relaxed = contractionGape();    // follows the easing contraction
+    st.minigame.active = keepA; st.contraction = keepC;
+    return { inflating, full, relaxed };
   })`);
-  expect(gape.atExit, 'flares wide as the wave reaches the exit').toBeGreaterThan(0.9);
-  expect(gape.mid, 'and nearly shut while the wave is higher up').toBeLessThan(0.05);
+  expect(gape.inflating, 'inflates as the contraction builds').toBeGreaterThan(0);
+  expect(gape.inflating, 'not yet full while the contraction is weak').toBeLessThan(0.5);
+  expect(gape.full, 'fully inflated at full contraction, and it stays (no per-wave pulse)').toBe(1);
+  expect(gape.relaxed, 'after the game it deflates with the relaxing contraction').toBe(1);
 
-  // The outline follows: the bottom pinches into a neck and a bulb of liquid hangs past it at the flare's peak
+  // The outline follows: the bottom pinches into a neck and a round balloon of liquid hangs past it
   const hang = await ev(`import('/src/render/bladder.js').then(({ getPearPoints }) => {
     const keepC = st.contraction, keepP = st.contractionPhase, keepBulb = TUNING.contractionBulbLen;
-    st.contraction = 1; st.contractionPhase = 0.935;   // a wave at the outlet: the flare peaks
+    st.contraction = 1; st.contractionPhase = 0.935;
     const tipWith = getPearPoints(0, 0, 100, 0, 0.7)[16].y;
     TUNING.contractionBulbLen = 0;
     const tipWithout = getPearPoints(0, 0, 100, 0, 0.7)[16].y;
     TUNING.contractionBulbLen = keepBulb; st.contraction = keepC; st.contractionPhase = keepP;
     return tipWith - tipWithout;
   })`);
-  expect(hang, 'a bulb of liquid hangs past the neck as the wave reaches the exit').toBeGreaterThan(15);
+  expect(hang, 'a round balloon of liquid hangs past the neck').toBeGreaterThan(15);
 
   await ev('endMinigame(true)');
   await wait(800);

@@ -27,6 +27,8 @@ import { updateIdle } from './sim/idle.js';
 import { updateParticles } from './sim/particles.js';
 import { canvasContainer } from './render/canvas.js';
 import { renderCanvas } from './render/scene.js';
+import { drawBodyLayer } from './render/body.js';
+import { settings } from './config/settings.js';
 import { waterState, soundBuses, playWater, stopWater, stopAllWater, updateBubbles, setDrainStrength, updateSlosh, updateCreak, updateSqueezeCreak, updateGurgle, updateContractionGurgle, playHeartbeat, playPoke, playSqueak, playStretch, playSnapback, playBoing, playDanceSlosh, playSquirt, playTwang, playSigh, playSpikeAlarm, playWin, playLose, playMinigameSignature } from './audio/engine.js';
 import { vibe } from './audio/haptics.js';
 import { speak, speakDirect, updateSpeech, getPrioritySpeechUntil, setPrioritySpeechUntil } from './audio/speech.js';
@@ -126,6 +128,7 @@ if (import.meta.env.MODE === 'test') {
     startMinigame, endMinigame, bubbleEl, minigameLines, mgPanel, btnRow, mgBtnMash, mgBreatheArea, mgLeaksArea,
     subtitle, DANCE_MOVES, pickDanceMove, showMgPanel, minigameIds, onSimEvent: on, offSimEvent: off, TUNING, swipeCardTexts,
     startStory, exitStory, storyView, isStoryActive, parseStory, hideBubble,
+    settings, drawBodyLayer,
     __moods: MOODS, __setMood: setMood
   });
   Object.defineProperty(window, 'prioritySpeechUntil', { get: getPrioritySpeechUntil, set: setPrioritySpeechUntil });

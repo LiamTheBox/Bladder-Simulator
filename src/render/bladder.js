@@ -18,8 +18,18 @@ export function drawSmoothPath(ctx, points) {
 // How squeezed the waist is: 0 at rest, 1 at the hardest squeeze, below zero while it rebounds
 export function squeezeAmount() { return Math.max(-0.6, Math.min(1, (st.squeeze.tension + st.squeeze.wobble) / TUNING.squeezeMax)); }
 
+// The water-balloon look: with little inside there is nothing to hold the shape up, so the top dome collapses
+// toward a flat pancake (to topSquash of its height) and the slack skin spreads sideways. The bottom of the
+// outline stays put, so the legs and the sphincter keep their anchor. 0 from DEFL.from fullness up (a held
+// shape), 1 when empty. Drawing only — the sim and the pointer tests keep using the round bladderGeom radius,
+// and the fluid surface measures itself between the outline's own top and bottom (scene.js), so the liquid
+// still sits inside the deflated skin.
+const DEFL = { from: 0.3, topSquash: 0.35, spread: 0.18 };
+export function deflation(fillPerc) { return Math.max(0, Math.min(1, 1 - fillPerc / DEFL.from)); }
+
 export function getPearPoints(cx, cy, baseR, t, fillPerc) {
   const points = [];
+  const defl = deflation(fillPerc);
   for(let i=0; i<64; i++) {
     const th = (i / 64) * Math.PI * 2, ex = Math.cos(th), ey = Math.sin(th);
     let r = baseR;
@@ -82,7 +92,15 @@ export function getPearPoints(cx, cy, baseR, t, fillPerc) {
        r -= (st.pokeTimer * baseR * 0.15) * Math.exp(-(pDiff * pDiff) / 0.1);
     }
     r = Math.max(baseR * 0.25, r);
-    points.push({ x: cx + Math.cos(th) * r, y: cy + Math.sin(th) * r });
+    let px = cx + Math.cos(th) * r, py = cy + Math.sin(th) * r;
+    if (defl > 0) {
+      // Deflated: the dome collapses toward the bottom (which stays put, so the legs keep their anchor) and
+      // the slack skin spreads sideways — a water balloon with nothing in it.
+      const bottom = cy + baseR * 0.9;
+      py = bottom + (py - bottom) * (DEFL.topSquash + (1 - DEFL.topSquash) * (1 - defl));
+      px = cx + (px - cx) * (1 + defl * DEFL.spread);
+    }
+    points.push({ x: px, y: py });
   }
   return points;
 }

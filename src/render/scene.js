@@ -3,10 +3,12 @@ import { TUNING } from '../config/tuning.js';
 import { st } from '../sim/state.js';
 import { bladderGeom, tautness, contractionPull } from '../sim/geometry.js';
 import { canvasContainer, canvas, ctx } from './canvas.js';
-import { drawSmoothPath, getPearPoints, squeezeAmount } from './bladder.js';
+import { drawSmoothPath, getPearPoints, squeezeAmount, deflation } from './bladder.js';
 import { drawCuteFace } from './face.js';
 import { drawPottyDanceLegs } from './legs.js';
+import { drawBodyLayer } from './body.js';
 import { drawMinigame } from '../minigames/index.js';
+import { settings } from '../config/settings.js';
 
 // How high the liquid stands in the outline, 0 (empty) to 1 (to the top), for a fill of 0..1, a squeeze,
 // and minigame contraction (squeezeAmount(): 1 = hardest, below zero on the rebound)
@@ -101,8 +103,24 @@ export function renderCanvas(t, fillPerc) {
   ctx.lineWidth = Math.max(2, baseR * 0.025 * (1 - taut * 0.4)); ctx.strokeStyle = `rgba(244, 114, 182, ${0.5 + taut * 0.3})`; ctx.stroke();
 
   const faceR = baseR * (1 - st.contraction * TUNING.contractionShrink * 0.7);
-  const faceCy = cy + baseR * st.contraction * TUNING.contractionTopPress * 0.4;
-  drawCuteFace(ctx, cx, faceCy, faceR, t, fillPerc, st.isClosed, st.gravity.x);
+  const defl = deflation(fillPerc);
+  // The face rides down into the pancake and shrinks a little with it, so it stays inside the deflated skin
+  const faceCy = cy + baseR * st.contraction * TUNING.contractionTopPress * 0.4 + defl * baseR * 0.35;
+  drawCuteFace(ctx, cx, faceCy, faceR * (1 - defl * 0.3), t, fillPerc, st.isClosed, st.gravity.x);
+
+  // Slack skin: a couple of soft folds across the collapsed dome while the balloon is deflated
+  if (defl > 0.15) {
+    ctx.save();
+    ctx.globalAlpha = Math.min(0.4, defl * 0.4);
+    ctx.strokeStyle = '#9d174d'; ctx.lineWidth = Math.max(1.5, baseR * 0.02); ctx.lineCap = 'round';
+    for (const [ox, oy, w, sag] of [[-0.35, 0.3, 0.5, 0.14], [0.15, 0.55, 0.55, 0.12]]) {
+      ctx.beginPath();
+      ctx.moveTo(cx + ox * baseR, cy + oy * baseR);
+      ctx.quadraticCurveTo(cx + (ox + w / 2) * baseR, cy + (oy + sag) * baseR, cx + (ox + w) * baseR, cy + oy * baseR);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
 
   // The rubber band that does the squeezing: the front half of a loop around the waist, from the outline's
   // rightmost point (pearPoints[0]) to its leftmost (pearPoints[32]). It fades in as the squeeze takes hold.
@@ -127,6 +145,9 @@ export function renderCanvas(t, fillPerc) {
   });
 
   drawPottyDanceLegs(ctx, cx, cy, baseR, t);
+
+  // The optional body layer sits over the bladder and the tops of the legs, under a minigame's drawing
+  if (settings.bodyLayer) drawBodyLayer(ctx, cx, cy, baseR, t);
 
   drawMinigame(ctx, G, t);
 }

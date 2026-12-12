@@ -31,11 +31,11 @@ function checkbox(labelText, checked, onChange) {
   return label;
 }
 
-function slider(labelText, id, value, onInput, onRelease) {
+function slider(labelText, id, value, onInput, onRelease, min = 0, max = 100) {
   const label = document.createElement('label'); label.className = 'setting-slider';
   const span = document.createElement('span'); span.textContent = labelText;
   const range = document.createElement('input'); range.type = 'range'; range.id = id;
-  range.min = 0; range.max = 100; range.step = 5; range.value = value;
+  range.min = min; range.max = max; range.step = 5; range.value = value;
   range.addEventListener('input', () => onInput(Number(range.value)));
   range.addEventListener('change', () => onRelease());
   label.append(span, range);
@@ -58,6 +58,12 @@ document.getElementById('settings-comfort').append(
     if (!on && window.speechSynthesis) window.speechSynthesis.cancel();
   }),
   checkbox('Vibration', settings.vibration, (on) => { settings.vibration = on; saveSettings(); }),
+  checkbox('Body layer (hips & panties over the bladder)', settings.bodyLayer, (on) => {
+    settings.bodyLayer = on; saveSettings();
+  }),
+  slider('Body layer opacity', 'body-opacity', settings.bodyLayerOpacity, (v) => {
+    settings.bodyLayerOpacity = v; saveSettings(); // read fresh every frame (render/body.js)
+  }, () => {}, 20, 100),
 );
 
 // (try-out games have their own section below; they never appear by themselves, so they need no switch)

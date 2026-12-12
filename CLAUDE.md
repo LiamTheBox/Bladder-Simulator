@@ -314,6 +314,30 @@ touch: a button per mood. `tests/moods.spec.js`.
   (exposed to tests as `window.soundBuses`), the voice channel is the Web Speech utterance volume
   (`audio/speech.js`). `applySoundVolumes()` applies them; the master mutes only when both Tone channels are 0.
 
+## Body layer (optional visual, **second rework awaiting a playtest**)
+A cartoon adult woman's lower torso can be drawn over the bladder (`render/body.js`, called from
+`render/scene.js` after the legs and before a minigame's own drawing). Off by default; a Settings toggle plus
+an opacity slider (20–100%, default 50) persist as `settings.bodyLayer` / `settings.bodyLayerOpacity`.
+The **belly wraps around the bladder**: its top and width follow the fill (`topY` / `bw`), so the bladder
+always fits inside and the belly grows with it. The **panties share the torso's exact waist-to-hip curves**,
+so the fabric sits worn on the body instead of floating over it (the owner rejected the first floating
+version). The **legs are long skin sleeves** (about twice the bladder's stubby legs, `legLen = 1.15 R`) drawn
+along the same quadratic curves as the tube legs (`st.legs.*`, foot lifts amplified 1.6×), so every
+potty-dance move carries the body. Hops and sways come free through `bladderGeom`'s `cx`/`cy`; the lean
+follows the liquid's tilt (`st.gravity.x`); a squeeze narrows the waist; an urge wave trembles (`st.urge`).
+Art only — it reads state and changes nothing; the bladder stays fully interactive through it.
+`tests/body-layer.spec.js` covers the settings, the junk-storage fallback, the drawing and the dancing thighs
+(offscreen, via the `drawBodyLayer` test hook).
+
+## Water-balloon deflation (**not yet playtested**)
+The bladder is a water balloon, not a fixed pear: below `DEFL.from` (30%) fullness the dome collapses toward
+the bottom, the slack skin spreads sideways, the face rides down and shrinks with it, and soft fold lines
+appear (`deflation()` in `render/bladder.js`, constants in `DEFL` there — drawing proportions live next to the
+drawing code, per the TUNING header). The bottom of the outline stays put so the legs keep their anchor, and
+the fluid surface measures itself between the outline's own top and bottom, so the liquid still sits inside
+the deflated skin. Drawing only: the sim and the pointer tests keep using the round `bladderGeom` radius.
+`tests/water-balloon.spec.js`.
+
 ## Developer mode (`TUNING.developerMode`, **on, also in the published site: the owner's choice**)
 While it is `true` the start button reads DEVELOPER MODE and a 🛠️ button (free play and stories) opens the
 tools panel (`src/ui/dev_panel.js`) in tabs: Bladder (fullness and stamina sliders, "stamina never drains" / "no

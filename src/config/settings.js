@@ -15,10 +15,13 @@ export const settings = {
   disabledMinigames: [],                // minigame ids the player never wants to see
   blockedTags: [],                      // stories carrying any of these tags are hidden
   bestRunSec: 0,                        // the longest free-play run so far, in whole seconds (ui/run.js)
+  bodyLayer: false,                     // the cartoon hips-and-panties layer over the bladder (render/body.js)
+  bodyLayerOpacity: 50,                 // its opacity in percent, 20 (sheer) to 100 (solid)
 };
 
 export function isValidDifficulty(d) { return Number.isInteger(d) && d >= 1 && d <= 5; }
 export function isValidSound(v) { return Number.isInteger(v) && v >= 0 && v <= 100; }
+export function isValidBodyOpacity(v) { return Number.isInteger(v) && v >= 20 && v <= 100; }
 const isTextList = (v) => Array.isArray(v) && v.length <= 100 && v.every((x) => typeof x === 'string' && x.length <= 120);
 
 try {
@@ -37,6 +40,8 @@ try {
     if (isTextList(saved.disabledMinigames)) settings.disabledMinigames = saved.disabledMinigames;
     if (isTextList(saved.blockedTags)) settings.blockedTags = saved.blockedTags;
     if (Number.isInteger(saved.bestRunSec) && saved.bestRunSec >= 0) settings.bestRunSec = saved.bestRunSec;
+    if (typeof saved.bodyLayer === 'boolean') settings.bodyLayer = saved.bodyLayer;
+    if (isValidBodyOpacity(saved.bodyLayerOpacity)) settings.bodyLayerOpacity = saved.bodyLayerOpacity;
   }
 } catch (e) { /* keep defaults */ }
 
